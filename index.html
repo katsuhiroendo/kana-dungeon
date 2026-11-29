@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#112b27">
+  <title>Kana Dungeon · かなダンジョン</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="game.mjs"></script>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand"><span class="sigil" aria-hidden="true">✦</span><span>KANA DUNGEON</span></div>
+      <label class="language"><span aria-hidden="true">◎</span><select id="language" aria-label="Language"></select></label>
+    </header>
+    <div class="layout">
+      <section class="intro">
+        <p class="chapter" id="chapter"></p>
+        <h1 id="title"></h1>
+        <p id="description"></p>
+        <div class="progress" id="progress"></div>
+        <button id="begin" class="primary" type="button"></button>
+      </section>
+      <section class="map-card" aria-labelledby="map-title">
+        <h2 id="map-title"></h2>
+        <div id="maze" class="maze"></div>
+        <p id="status" role="status"></p>
+        <div id="arrows" class="arrows"></div>
+      </section>
+    </div>
+    <dialog id="event" aria-labelledby="event-title">
+      <div id="event-content"></div>
+    </dialog>
+  </main>
+  <audio id="voice" src="assets/ki.mp3" preload="auto"></audio>
+</body>
+</html>
