@@ -94,3 +94,14 @@ test('kanji answers do not repeat across battles, rocks, walls or levels', async
   }
   assert.equal(targets.size, 70);
 });
+
+test('each course shuffles battle questions within difficulty groups without repeats', async () => {
+  const {battleQuestionOrder, courses} = await import('./courses.mjs');
+  for (const [course, bank] of Object.entries(courses)) {
+    const original = bank.map((_, index) => index);
+    const shuffled = battleQuestionOrder(course, () => 0);
+    assert.notDeepEqual(shuffled, original);
+    assert.deepEqual(shuffled.slice(0, 6).sort((a,b) => a-b), original.slice(0, 6));
+    assert.deepEqual(shuffled.slice(6).sort((a,b) => a-b), original.slice(6));
+  }
+});

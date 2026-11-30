@@ -1,7 +1,7 @@
 import { copy, languages } from './copy.mjs?v=battle-win';
 import { addPoints, chestPoints, chestRange, minigamePoints, minigameRange, monsterPoints, monsterRange, points } from './scoring.mjs?v=battle-win';
 import { neighbor, stages } from './stages.mjs?v=questions';
-import { courseQuestion, courses } from './courses.mjs?v=kanji-review';
+import { battleQuestionOrder, courseQuestion, courses } from './courses.mjs?v=battle-shuffle';
 import { duckMusic, effect, pauseGameAudio, setBattleMode, setCinematicMode, setVolume, startMusic, stopEffect, volume } from './audio.mjs?v=courses';
 import { ladderDestination, makeLadder, resolveRound, symbols } from './minigames.mjs';
 
@@ -24,6 +24,7 @@ const progressKey = id => id === 'hiragana' ? key : key + ':' + id;
 let locale = validLocale(language) ? language : 'en';
 function loadProgress(id, restoreLocale = false) {
   const initial = fresh();
+  const originalOrder = courses[id].map((_, index) => index);
   try {
     const saved = JSON.parse(localStorage.getItem(progressKey(id)));
     const stage = stages[saved?.state?.stage];
@@ -37,6 +38,11 @@ function loadProgress(id, restoreLocale = false) {
           && Array.isArray(saved.state.broken) && saved.state.broken.includes(saved.state.position)))
         && Array.isArray(saved.state.opened) && Array.isArray(saved.state.choices)) {
       const progress = {...initial, ...saved.state};
+      if (progress.active && (!Array.isArray(progress.battleOrder) ||
+          progress.battleOrder.length !== originalOrder.length ||
+          !originalOrder.every(index => progress.battleOrder.includes(index)))) {
+        progress.battleOrder = originalOrder;
+      }
       if (!Number.isSafeInteger(progress.stageScore)) progress.stageScore = 0;
       if (!Number.isSafeInteger(progress.totalScore)) progress.totalScore = progress.stageScore;
       return progress;
@@ -48,7 +54,7 @@ function loadProgress(id, restoreLocale = false) {
           && stages[0].cells[previous.position] && stages[0].cells[previous.position] !== '#') {
         if (restoreLocale && validLocale(old.locale)) locale = old.locale;
         return {...initial, position:previous.position, active:previous.active,
-          taught:previous.taught, opened:previous.gate ? [12] : [], open:previous.open};
+          taught:previous.taught, battleOrder:originalOrder, opened:previous.gate ? [12] : [], open:previous.open};
       }
     }
   } catch {}
@@ -63,7 +69,14 @@ function encounter() {
   if (wall >= 0) return { cell:state.encounter, wall:true, question:maze().wallQuestions[wall] };
   return maze().gates.find(gate => gate.cell === state.encounter);
 }
-const question = () => courseQuestion(course, state.stage, encounter());
+function questionFor(gate) {
+  if (!gate || isMonster(gate)) {
+    const slot = gate?.question ?? 0;
+    return courses[course][state.battleOrder?.[slot] ?? slot];
+  }
+  return courseQuestion(course, state.stage, gate);
+}
+const question = () => questionFor(encounter());
 let lastAnswer;
 let lastEncounter;
 let round;
@@ -354,7 +367,8 @@ function nextStage() {
   closePanel();
   const next = (state.stage + 1) % stages.length;
   const carry = next === 0 ? 0 : state.totalScore;
-  state = { ...fresh(next), active:true, totalScore:carry };
+  const battleOrder = next === 0 ? battleQuestionOrder(course) : state.battleOrder;
+  state = {...fresh(next), active:true, totalScore:carry, battleOrder};
   scoreChange = 0;
   feedback = '';
   save();
@@ -834,7 +848,7 @@ function renderPanel() {
     review.className = 'review';
     for (const gate of maze().gates) {
       if (gate.minigame) continue;
-      const item = courseQuestion(course, state.stage, gate);
+      const item = questionFor(gate);
       const label = gate.roman ? item.answer : item.prefix + item.answer + (item.suffix ?? '');
       const replay = button(label + ' ♫', 'secondary', () => listen(item, !gate.roman || kanjiCourse()));
       replay.lang = 'ja';
@@ -1006,6 +1020,7 @@ $('save-exit').onclick = saveAndExit;
 $('begin').onclick = () => {
   startMusic();
   if (state.open) { nextStage(); return; }
+  state.battleOrder ??= battleQuestionOrder(course);
   state.active = true;
   state.paused = false;
   save();

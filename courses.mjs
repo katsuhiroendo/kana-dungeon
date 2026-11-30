@@ -140,3 +140,15 @@ export function courseQuestion(course, stage, gate) {
   }
   return courses[course][gate?.question ?? 0];
 }
+
+export function battleQuestionOrder(course, random = Math.random) {
+  const order = courses[course].map((_, index) => index);
+  // Keep introductory questions in the early part of the adventure.
+  for (const [start, end] of [[0, 6], [6, order.length]]) {
+    for (let index = end - 1; index > start; index--) {
+      const other = start + Math.floor(random() * (index - start + 1));
+      [order[index], order[other]] = [order[other], order[index]];
+    }
+  }
+  return order;
+}
