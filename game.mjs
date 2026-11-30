@@ -415,6 +415,7 @@ function renderMinigame(title, icon, note, actions) {
   choices.className = 'choices minigame-choices';
   const river = game === 'riverCrossing';
   if (river) choices.classList.add('river-stones');
+  if (game === 'draw') choices.classList.add('lottery-tickets');
   const names = game === 'roulette' ? symbols : game === 'rps' ? hands : ['1','2','3'];
   names.forEach((name,index) => {
     const option = button(name,'choice',() => playRound(game,index));
@@ -426,7 +427,24 @@ function renderMinigame(title, icon, note, actions) {
     };
     option.disabled = Boolean(round);
     if (round && index === round.choice) option.classList.add('round-pick');
-    if (round && game === 'draw') option.textContent = index === round.prize ? '★' : '–';
+    if (game === 'draw') {
+      const paper = document.createElement('span');
+      paper.className = 'lottery-paper';
+      const label = document.createElement('span');
+      label.className = 'lottery-label';
+      label.lang = 'ja';
+      const opened = round?.choice === index;
+      label.textContent = opened ? (round.win ? 'あたり' : 'はずれ') : '福';
+      if (opened) {
+        option.dataset.lotteryResult = round.win ? 'win' : 'lose';
+        option.setAttribute('aria-label', name + ' · ' + t(round.win ? 'gameWin' : 'gameLose'));
+      }
+      const fold = document.createElement('span');
+      fold.className = 'lottery-fold';
+      fold.setAttribute('aria-hidden', 'true');
+      paper.append(label, fold);
+      option.replaceChildren(paper);
+    }
     if (round && game === 'ladder') option.textContent = index === round.prize ? '★' : String(index + 1);
     if (round && river) {
       if (index === round.prize) option.classList.add('safe-stone');
@@ -443,7 +461,7 @@ function renderMinigame(title, icon, note, actions) {
       : game === 'ladder' ? (round.choice + 1) + ' → ' + (round.destination + 1) + ' / ★ ' + (round.prize + 1)
       : '★ ' + (round.prize + 1);
     result.textContent = t('gameResult') + ' · ' + detail;
-    actions.append(result);
+    if (game !== 'draw') actions.append(result);
     if (round.win) actions.append(button(t('back'), 'primary', () => {
       state.encounter = null;
       save();

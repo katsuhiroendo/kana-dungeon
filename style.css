@@ -520,3 +520,45 @@ html:has(#event.battle-dialog[open]) {overflow:hidden;}
   .battle-dialog .quiet {min-height:34px;}
   .battle-dialog .choice {min-height:65px;padding-top:32px;}
 }
+
+.lottery-tickets .choice {
+  display:grid;place-items:center;min-width:0;min-height:100px;padding:10px 4px;
+  background:radial-gradient(ellipse at bottom,#61442a,#263d34 75%);
+  border-color:#ad8752;
+}
+.lottery-paper {
+  position:relative;display:grid;place-items:center;width:min(100%,88px);height:58px;
+  border:1px solid #e2a544;border-radius:3px;
+  color:#712522;background:repeating-linear-gradient(0deg,#a8621910 0 1px,transparent 1px 4px),#fff0c8;
+  box-shadow:0 4px 6px #0c130e9c;
+  perspective:220px;
+}
+.lottery-label {font:clamp(.83rem,4vw,1.15rem)/1 var(--game-display);}
+.lottery-fold {
+  position:absolute;inset:0;display:grid;place-items:center;transform-origin:top;
+  clip-path:polygon(0 0,100% 0,100% 70%,50% 100%,0 70%);
+  color:#ffedaa;background:linear-gradient(160deg,#c65348,#8d252c);
+  box-shadow:inset 0 0 0 2px #f4c478;
+}
+.lottery-fold::before {
+  content:"福";display:grid;place-items:center;width:29px;aspect-ratio:1;
+  border:1px solid #f4c478;border-radius:50%;font:1.1rem/1 var(--game-display);
+}
+.lottery-tickets [data-lottery-result] .lottery-fold {transform:rotateX(165deg);opacity:0;}
+.lottery-tickets [data-lottery-result=win] .lottery-paper {box-shadow:0 0 16px #f8c45a;}
+.lottery-tickets [data-lottery-result=lose] .lottery-label {color:#375d77;}
+@media(prefers-reduced-motion:no-preference) {
+  .lottery-tickets [data-lottery-result] .lottery-fold {
+    animation:lottery-unfold .52s cubic-bezier(.2,.7,.3,1) both;
+  }
+  .lottery-tickets [data-lottery-result] .lottery-label {animation:lottery-reveal .52s both;}
+  @keyframes lottery-unfold {
+    from {transform:rotateX(0);opacity:1;}
+    60% {opacity:1;}
+    to {transform:rotateX(165deg);opacity:0;}
+  }
+  @keyframes lottery-reveal {
+    0%,45% {opacity:0;}
+    100% {opacity:1;}
+  }
+}
