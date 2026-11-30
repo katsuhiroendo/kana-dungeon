@@ -56,3 +56,17 @@ languages.forEach(([code], index) => {
   const [kanaRock,rockChoose,rockRetry,rockOpened] = rockCopy[index];
   Object.assign(copy[code], {kanaRock,rockChoose,rockRetry,rockOpened});
 });
+
+const gameKeys = ['roulette','draw','rps','ladder','rouletteHelp','drawHelp','rpsHelp','ladderHelp','gameWin','gameLose','gameTie','gameResult','rockHand','paperHand','scissorsHand'];
+const gameCopy = [
+  ['Mountain roulette','Village lucky draw','Mountain rock-paper-scissors','Village ladder lottery','Choose a symbol and spin the wheel.','Choose one of the three tickets.','Choose rock, paper, or scissors.','Choose a path. Follow the ladder to the star.','You won! The path is open.','Try again. The path is still closed.','A tie! Try again.','Result','Rock','Paper','Scissors'],
+  ['Vòng quay trên núi','Bốc thăm trong làng','Oẳn tù tì trên núi','Bốc thăm theo đường thang','Chọn một biểu tượng và quay vòng.','Chọn một trong ba lá thăm.','Chọn búa, bao hoặc kéo.','Chọn một đường và đi theo thang tới ngôi sao.','Bạn thắng! Đường đã mở.','Thử lại. Đường vẫn đóng.','Hòa! Thử lại nhé.','Kết quả','Búa','Bao','Kéo'],
+  ['วงล้อบนภูเขา','จับฉลากในหมู่บ้าน','เป่ายิ้งฉุบบนภูเขา','จับฉลากบันไดในหมู่บ้าน','เลือกสัญลักษณ์แล้วหมุนวงล้อ','เลือกฉลากหนึ่งใบจากสามใบ','เลือกค้อน กระดาษ หรือกรรไกร','เลือกทางเดินแล้วตามบันไดไปยังดาว','ชนะแล้ว! ทางเปิดแล้ว','ลองใหม่ ทางยังปิดอยู่','เสมอ! ลองใหม่','ผลลัพธ์','ค้อน','กระดาษ','กรรไกร'],
+  ['Roda putar gunung','Cabutan bertuah kampung','Batu-kertas-gunting di gunung','Loteri tangga kampung','Pilih simbol dan putar roda.','Pilih satu daripada tiga tiket.','Pilih batu, kertas atau gunting.','Pilih laluan dan ikut tangga ke bintang.','Anda menang! Laluan terbuka.','Cuba lagi. Laluan masih tertutup.','Seri! Cuba lagi.','Keputusan','Batu','Kertas','Gunting'],
+  ['Roda putar gunung','Undian desa','Batu-kertas-gunting di gunung','Undian tangga desa','Pilih simbol dan putar roda.','Pilih satu dari tiga tiket.','Pilih batu, kertas, atau gunting.','Pilih jalur dan ikuti tangga ke bintang.','Kamu menang! Jalan terbuka.','Coba lagi. Jalan masih tertutup.','Seri! Coba lagi.','Hasil','Batu','Kertas','Gunting'],
+  ['Ruleta de la montaña','Sorteo del pueblo','Piedra, papel o tijeras en la montaña','Sorteo de escaleras del pueblo','Elige un símbolo y gira la ruleta.','Elige uno de los tres boletos.','Elige piedra, papel o tijeras.','Elige un camino y sigue la escalera hasta la estrella.','¡Ganaste! El camino está abierto.','Inténtalo de nuevo. El camino sigue cerrado.','¡Empate! Inténtalo de nuevo.','Resultado','Piedra','Papel','Tijeras'],
+  ['やまの ルーレット','むらの くじびき','やまの じゃんけん','むらの あみだくじ','しるしを えらんで、ルーレットを まわそう。','３まいの くじから、１まい えらぼう。','グー・パー・チョキから えらぼう。','いりぐちを えらんで、ほしに たどりつこう。','かった！ みちが あいたよ。','もういちど。みちは まだ とじているよ。','あいこ！ もういちど。','けっか','グー','パー','チョキ']
+];
+languages.forEach(([code], index) => {
+  for (const [i,key] of gameKeys.entries()) copy[code][key] = gameCopy[index][i];
+});

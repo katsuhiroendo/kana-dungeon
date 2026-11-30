@@ -1,5 +1,6 @@
 import { copy, languages } from './copy.mjs';
 import { neighbor, questions, stages } from './stages.mjs';
+import { makeLadder, resolveRound, symbols } from './minigames.mjs';
 
 const $ = id => document.getElementById(id);
 const key = 'kana-dungeon:v2';
@@ -46,6 +47,10 @@ function encounter() {
 const question = () => questions[encounter()?.question ?? 0];
 let lastAnswer;
 let lastEncounter;
+let round;
+let ladderBoard;
+const hands = ['✊','✋','✌'];
+const handKeys = ['rockHand','paperHand','scissorsHand'];
 let audioRequest = 0;
 let selectedChoice = 0;
 let panel = '';
@@ -133,6 +138,16 @@ function move(index, focus = false) {
   if (cells[index] === 'C') openPanel('chest');
 }
 function showQuestion(index) {
+  if (maze().gates.some(gate => gate.cell === index && gate.minigame)) {
+    state.encounter = index;
+    state.choices = [];
+    round = null;
+    ladderBoard = makeLadder();
+    save();
+    openPanel('minigame');
+    focusChoice(0);
+    return;
+  }
   if (state.encounter !== index || state.choices.length !== 3) {
     state.encounter = index;
     state.attempts = 0;
@@ -171,7 +186,7 @@ function choose(char) {
   save();
   openPanel('answer');
   render();
-  $('event-content').querySelector('button')?.focus();
+  $('event-content').querySelector('.primary')?.focus();
   listen(item, answerUsesPhrase());
 }
 
@@ -200,6 +215,117 @@ function nextStage() {
   if (!state.taught) openPanel('learn');
   else focusCell(state.position);
 }
+function playRound(game, choice) {
+  if (round) return;
+  round = {choice, ...resolveRound(game, choice, Math.random, ladderBoard)};
+  if (round.win) {
+    state.opened.push(state.encounter);
+    save();
+  }
+  renderPanel();
+  $('event-content').querySelector('.primary')?.focus();
+}
+function ladderView(result) {
+  const ladder = document.createElement('div');
+  ladder.className = 'ladder';
+  ladder.setAttribute('aria-hidden','true');
+  for (let column = 0; column < 3; column++) {
+    const rail = document.createElement('span');
+    rail.className = 'ladder-rail';
+    rail.style.left = (15 + column * 35) + '%';
+    ladder.append(rail);
+  }
+  let column = result?.choice;
+  for (const [row, left] of ladderBoard.entries()) {
+    const bridge = document.createElement('span');
+    const crossed = column === left || column === left + 1;
+    bridge.className = crossed ? 'ladder-bridge crossed' : 'ladder-bridge';
+    bridge.style.left = (15 + left * 35) + '%';
+    bridge.style.top = (20 + row * 19) + '%';
+    ladder.append(bridge);
+    if (crossed) column = column === left ? left + 1 : left;
+  }
+  return ladder;
+}
+function renderMinigame(title, icon, note, actions) {
+  const {minigame:game, landmark} = encounter();
+  title.textContent = t(game);
+  icon.classList.add('minigame-icon');
+  icon.dataset.landmark = landmark;
+  note.textContent = t(!round ? game + 'Help' : round.win ? 'gameWin' : round.tie ? 'gameTie' : 'gameLose');
+  if (game === 'roulette') {
+    const wheel = document.createElement('div');
+    wheel.className = 'roulette';
+    wheel.setAttribute('aria-hidden','true');
+    const disk = document.createElement('div');
+    disk.className = 'roulette-disk';
+    symbols.forEach(symbol => {
+      const mark = document.createElement('span');
+      mark.textContent = symbol;
+      disk.append(mark);
+    });
+    if (round) {
+      disk.classList.add('spinning');
+      disk.style.setProperty('--turn', (1080 - round.prize * 120) + 'deg');
+    }
+    wheel.append(disk);
+    actions.append(wheel);
+  } else if (game === 'ladder') {
+    actions.append(ladderView(round));
+  }
+  const choices = document.createElement('div');
+  choices.className = 'choices minigame-choices';
+  const names = game === 'roulette' ? symbols : game === 'rps' ? hands : ['1','2','3'];
+  names.forEach((name,index) => {
+    const option = button(name,'choice',() => playRound(game,index));
+    option.setAttribute('aria-label', game === 'rps' ? t(handKeys[index]) : name);
+    option.dataset.selected = String(index === selectedChoice);
+    option.onfocus = () => {
+      selectedChoice = index;
+      Array.from(choices.children).forEach((entry,i) => { entry.dataset.selected = String(i === index); });
+    };
+    option.disabled = Boolean(round);
+    if (round && index === round.choice) option.classList.add('round-pick');
+    if (round && game === 'draw') option.textContent = index === round.prize ? '★' : '–';
+    if (round && game === 'ladder') option.textContent = index === round.prize ? '★' : String(index + 1);
+    choices.append(option);
+  });
+  actions.append(choices);
+  if (round) {
+    const result = document.createElement('p');
+    result.className = 'minigame-result';
+    const detail = game === 'rps' ? hands[round.choice] + ' × ' + hands[round.opponent]
+      : game === 'roulette' ? symbols[round.choice] + ' → ' + symbols[round.prize]
+      : game === 'ladder' ? (round.choice + 1) + ' → ' + (round.destination + 1) + ' / ★ ' + (round.prize + 1)
+      : '★ ' + (round.prize + 1);
+    result.textContent = t('gameResult') + ' · ' + detail;
+    actions.append(result,button(t(round.win ? 'back' : 'reset'), 'primary', () => {
+      if (round.win) {
+        state.encounter = null;
+        save();
+        closePanel();
+        feedback = 'gameWin';
+        render();
+        focusCell(state.position);
+      } else {
+        round = null;
+        ladderBoard = makeLadder();
+        renderPanel();
+        focusChoice(0);
+      }
+    }));
+  } else {
+    const controls = document.createElement('small');
+    controls.className = 'keyboard-hint';
+    controls.textContent = t('choiceKeys');
+    actions.append(controls);
+  }
+  if (!round?.win) actions.append(button(t('back'), 'quiet', () => {
+    closePanel();
+    render();
+    focusCell(state.position);
+  }));
+}
 function renderPanel() {
   if (!panel) return;
   const title = document.createElement('h2');
@@ -223,6 +349,8 @@ function renderPanel() {
       render();
       focusCell(state.position);
     }));
+  } else if (panel === 'minigame') {
+    renderMinigame(title, icon, note, actions);
   } else if (panel === 'question') {
     const gate = encounter();
     const roman = gate?.roman;
@@ -297,6 +425,7 @@ function renderPanel() {
     const review = document.createElement('div');
     review.className = 'review';
     for (const gate of maze().gates) {
+      if (gate.minigame) continue;
       const item = questions[gate.question];
       const label = gate.roman ? item.answer : item.prefix + item.answer + (item.suffix ?? '');
       const replay = button(label + ' ♫', 'secondary', () => listen(item, !gate.roman));
@@ -353,12 +482,12 @@ function render() {
       else move(index, true);
     });
     const gate = cell === 'G' && !state.opened.includes(index) ? gates.find(entry => entry.cell === index) : null;
-    const label = gate?.roman ? 'kanaRock' : gate && !gate.surprise ? 'gate' : cell === 'C' ? 'chest' : 'empty';
+    const label = gate?.minigame ? gate.landmark : gate?.roman ? 'kanaRock' : gate && !gate.surprise ? 'gate' : cell === 'C' ? 'chest' : 'empty';
     if (gate?.roman) {
       tile.textContent = gate.roman;
       tile.lang = 'en';
     }
-    tile.setAttribute('aria-label', current ? t('location') : t(label) + (gate?.roman ? ' · ' + gate.roman : ''));
+    tile.setAttribute('aria-label', current ? t('location') : t(label) + (gate?.roman ? ' · ' + gate.roman : gate?.minigame ? ' · ' + t(gate.minigame) : ''));
     tile.dataset.kind = label;
     tile.dataset.cell = index;
     tile.disabled = !current && (!state.active || !state.taught || state.open || !adjacent.includes(index));
@@ -385,24 +514,25 @@ $('begin').onclick = () => {
   render();
   if (!state.taught) openPanel('learn');
   else if (state.position === maze().chest) openPanel('chest');
-  else if (state.encounter !== null && directions.some(([, , dy, dx]) => nextCell(state.position, dy, dx) === state.encounter)) {
+  else if (state.encounter !== null && !state.opened.includes(state.encounter) && directions.some(([, , dy, dx]) => nextCell(state.position, dy, dx) === state.encounter)) {
     showQuestion(state.encounter);
   } else focusCell(state.position);
 };
 $('event').addEventListener('cancel', event => { event.preventDefault(); closePanel(); render(); });
 document.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.target.tagName === 'SELECT') return;
-  if (panel === 'question') {
+  if (panel === 'question' || (panel === 'minigame' && !round)) {
+    const options = $('event-content').querySelectorAll('.choice');
     if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) {
       event.preventDefault();
       const delta = ['ArrowLeft','ArrowUp'].includes(event.key) ? -1 : 1;
-      focusChoice((selectedChoice + delta + state.choices.length) % state.choices.length);
+      focusChoice((selectedChoice + delta + options.length) % options.length);
     } else if (/^[1-3]$/.test(event.key)) {
       event.preventDefault();
-      if (!event.repeat) choose(state.choices[Number(event.key) - 1]);
+      if (!event.repeat) options[Number(event.key) - 1]?.click();
     } else if (event.code === 'Space' && event.target.matches('.choice')) {
       event.preventDefault();
-      if (!event.repeat) choose(state.choices[selectedChoice]);
+      if (!event.repeat) options[selectedChoice]?.click();
     }
     return;
   }

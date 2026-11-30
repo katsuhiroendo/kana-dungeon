@@ -126,6 +126,15 @@ function buildMaze(size, stage) {
     cells[cell] = 'G';
     gates.push({cell, ...rockLetters[(stage - 1 + i) % rockLetters.length]});
   }
+  const games = ['roulette', 'draw', 'rps', 'ladder'];
+  const locations = candidates.filter(cell => cells[cell] === '.');
+  const gameCount = stage === 5 ? 2 : 1;
+  for (let i = 0; i < Math.min(gameCount, locations.length); i++) {
+    const cell = locations[Math.floor((i + 1) * locations.length / (gameCount + 1))];
+    const minigame = games[(stage - 1 + i) % games.length];
+    cells[cell] = 'G';
+    gates.push({cell, minigame, landmark: minigame === 'roulette' || minigame === 'rps' ? 'mountain' : 'village'});
+  }
   return {size, start, chest, cells, gates, ...scenery};
 }
 
