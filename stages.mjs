@@ -4,16 +4,30 @@ export const questions = [
   { prefix:'いけの', answer:'さ', suffix:'かな', alternatives:['き','ち'], audio:'fish' },
   { prefix:'そらの', answer:'く', suffix:'も', alternatives:['け','し'], audio:'cloud' },
   { prefix:'よるの', answer:'つ', suffix:'き', alternatives:['し','て'], audio:'moon' },
-  { prefix:'あかい', answer:'は', suffix:'な', alternatives:['ほ','ま'], audio:'flower' }
+  { prefix:'あかい', answer:'は', suffix:'な', alternatives:['ほ','ま'], audio:'flower' },
+  { prefix:'きいろい', answer:'ち', suffix:'ょう', alternatives:['し','ひ'], audio:'butterfly' },
+  { prefix:'つめたい', answer:'ゆ', suffix:'き', alternatives:['よ','ふ'], audio:'snow' },
+  { prefix:'たかい', answer:'や', suffix:'ま', alternatives:['な','わ'], audio:'mountain-word' },
+  { prefix:'あさの', answer:'ひ', suffix:'かり', alternatives:['し','き'], audio:'morning-light' },
+  { prefix:'みちを', answer:'あ', suffix:'るく', alternatives:['お','か'], audio:'walk-path' },
+  { prefix:'はしを', answer:'わ', suffix:'たる', alternatives:['は','ま'], audio:'cross-bridge' },
+  { prefix:'まどを あ', answer:'け', suffix:'る', alternatives:['せ','て'], audio:'open-window' },
+  { prefix:'おおきな', answer:'い', suffix:'し', alternatives:['う','え'], audio:'large-stone' },
+  { prefix:'かぜが', answer:'ふ', suffix:'く', alternatives:['ゆ','す'], audio:'wind-blows' },
+  { prefix:'ほしが ひか', answer:'る', alternatives:['ろ','り'], audio:'stars-shine' }
 ];
 
 const rockLetters = [
   { roman:'sa', question:2 }, { roman:'ki', question:0 },
   { roman:'mi', question:1 }, { roman:'ku', question:3 },
-  { roman:'tsu', question:4 }, { roman:'ha', question:5 }
+  { roman:'tsu', question:4 }, { roman:'ha', question:5 },
+  { roman:'ya', question:8 }, { roman:'chi', question:6 }
 ];
 
 const sizes = [5, 7, 11, 17, 23, 32];
+const monsterQuestions = [[0], [1], [2, 3], [4, 5, 6], [7, 8, 9, 10], [11, 12, 13, 14, 15]];
+const rockOffsets = [0, 0, 1, 2, 4, 6];
+const wallQuestions = [[], [], [8, 5], [0, 7, 13], [3, 6, 11], [2, 9, 4]];
 
 export function neighbor(cell, dy, dx, size) {
   const row = Math.floor(cell / size) + dy;
@@ -60,7 +74,7 @@ function addScenery(cells, size, route, stage) {
 
 function buildMaze(size, stage) {
   if (size === 5) {
-    return { size, start:21, chest:3, cells:[...'##.C###.###.G###.####S###'], gates:[{cell:12, question:0}], breakables:[], terrain:{} };
+    return { size, start:21, chest:3, cells:[...'##.C###.###.G###.####S###'], gates:[{cell:12, question:0}], breakables:[], terrain:{}, wallQuestions:[] };
   }
 
   const cells = Array(size ** 2).fill('#');
@@ -98,10 +112,10 @@ function buildMaze(size, stage) {
   routes.sort((a,b) => Math.abs(a.length - targetDepth) - Math.abs(b.length - targetDepth));
   const route = routes[0];
   const chest = route.at(-1);
-  const gates = Array.from({length:stage}, (_, index) => {
+  const gates = monsterQuestions[stage].map((question, index) => {
     const cell = route[Math.floor((index + 1) * (route.length - 1) / (stage + 1))];
     cells[cell] = 'G';
-    return {cell, question:(stage + index) % questions.length, surprise:index % 2 === 0};
+    return {cell, question, surprise:index % 2 === 0};
   });
   cells[start] = 'S';
   cells[chest] = 'C';
@@ -124,7 +138,7 @@ function buildMaze(size, stage) {
   for (let i = 0; i < Math.min(rockCount, candidates.length); i++) {
     const cell = candidates[Math.floor((i + 1) * candidates.length / (rockCount + 1))];
     cells[cell] = 'G';
-    gates.push({cell, ...rockLetters[(stage - 1 + i) % rockLetters.length]});
+    gates.push({cell, ...rockLetters[rockOffsets[stage] + i]});
   }
   const games = ['roulette', 'draw', 'rps', 'ladder'];
   const locations = candidates.filter(cell => cells[cell] === '.');
@@ -142,7 +156,7 @@ function buildMaze(size, stage) {
       gates.push({cell:river, minigame:'riverCrossing', landmark:'river'});
     }
   }
-  return {size, start, chest, cells, gates, ...scenery};
+  return {size, start, chest, cells, gates, ...scenery, wallQuestions:wallQuestions[stage]};
 }
 
 export const stages = sizes.map(buildMaze);

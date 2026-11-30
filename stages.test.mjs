@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
-import { neighbor, stages } from './stages.mjs';
+import { neighbor, questions, stages } from './stages.mjs';
 
 function reachable(stage, blocked) {
   const found = new Set([stage.start]);
@@ -25,4 +26,35 @@ test('breakable walls never bypass a required encounter', () => {
     for (const wall of stage.breakables) assert.ok(found.has(wall));
     for (const gate of stage.gates) assert.ok(!reachable(stage, gate.cell).has(stage.chest));
   }
+});
+
+test('battle phrases and rock prompts are unique with distinct choices and matching audio', () => {
+  const phrases = new Set();
+  const rocks = new Set();
+  for (const stage of stages) {
+    assert.equal(stage.wallQuestions.length, stage.breakables.length);
+    const answers = [];
+    for (const gate of stage.gates) {
+      if (gate.minigame) continue;
+      const item = questions[gate.question];
+      answers.push(item.answer);
+      if (gate.roman) {
+        assert.ok(!rocks.has(gate.roman), gate.roman);
+        rocks.add(gate.roman);
+      } else {
+        const phrase = (item.prefix + item.answer + (item.suffix ?? '')).replaceAll(' ', '');
+        assert.ok(!phrases.has(phrase), phrase);
+        phrases.add(phrase);
+      }
+    }
+    answers.push(...stage.wallQuestions.map(index => questions[index].answer));
+    assert.equal(new Set(answers).size, answers.length, 'stages should vary the sound being tested');
+  }
+  for (const item of questions) {
+    assert.equal(new Set([item.answer, ...item.alternatives]).size, 3);
+    for (const kind of ['kana','phrase']) {
+      assert.ok(existsSync(new URL(`./assets/${item.audio}-${kind}.mp3`, import.meta.url)));
+    }
+  }
+  assert.equal(phrases.size, questions.length);
 });

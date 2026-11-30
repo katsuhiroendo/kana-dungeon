@@ -1,7 +1,7 @@
-import { copy, languages } from './copy.mjs';
+import { copy, languages } from './copy.mjs?v=ending';
 import { addPoints, chestPoints, chestRange, points } from './scoring.mjs';
-import { neighbor, questions, stages } from './stages.mjs';
-import { duckMusic, effect, setBattleMode, setVolume, startMusic, stopEffect, volume } from './audio.mjs';
+import { neighbor, questions, stages } from './stages.mjs?v=questions';
+import { duckMusic, effect, setBattleMode, setCinematicMode, setVolume, startMusic, stopEffect, volume } from './audio.mjs?v=ending';
 import { ladderDestination, makeLadder, resolveRound, symbols } from './minigames.mjs';
 
 const $ = id => document.getElementById(id);
@@ -45,7 +45,7 @@ try {
 const maze = () => stages[state.stage];
 function encounter() {
   const wall = maze().breakables.indexOf(state.encounter);
-  if (wall >= 0) return { wall:true, question:wall % questions.length };
+  if (wall >= 0) return { wall:true, question:maze().wallQuestions[wall] };
   return maze().gates.find(gate => gate.cell === state.encounter);
 }
 const question = () => questions[encounter()?.question ?? 0];
@@ -175,6 +175,7 @@ function openPanel(name) {
   if (monsterQuestion) startBattleScan();
   setBattleMode(monsterQuestion);
   $('event').classList.toggle('battle-dialog', monsterQuestion);
+  $('event').classList.toggle('ending-dialog', name === 'ending');
   if (!$('event').open) {
     previousFocus = document.activeElement;
     renderPanel();
@@ -265,10 +266,13 @@ function showQuestion(index) {
     focusChoice(0);
     return;
   }
-  if (state.encounter !== index || state.choices.length !== 3) {
-    state.encounter = index;
+  const sameEncounter = state.encounter === index;
+  state.encounter = index;
+  const item = question();
+  const expected = [item.answer, ...item.alternatives];
+  if (!sameEncounter || state.choices.length !== expected.length ||
+      !expected.every(character => state.choices.includes(character))) {
     state.attempts = 0;
-    const item = question();
     state.choices = [...item.alternatives];
     state.choices.splice(Math.floor(Math.random() * 3), 0, item.answer);
     save();
@@ -637,8 +641,34 @@ function celebrateChest(content, chest) {
   }
   requestAnimationFrame(draw);
 }
+function finishEnding() {
+  if (panel !== 'ending') return;
+  $('ending-video')?.pause();
+  setCinematicMode(false);
+  effect('applause');
+  openPanel('result');
+}
+function renderEnding() {
+  const title = document.createElement('h2');
+  title.id = 'event-title';
+  title.textContent = t('ending');
+  const video = document.createElement('video');
+  video.id = 'ending-video';
+  video.playsInline = true;
+  video.src = 'assets/ending.mp4';
+  video.volume = volume('music') / 100;
+  video.muted = volume('music') === 0;
+  video.addEventListener('ended', finishEnding, {once:true});
+  video.addEventListener('error', finishEnding, {once:true});
+  const skip = button(t('skipEnding'), 'quiet', finishEnding);
+  $('event-content').replaceChildren(title, video, skip);
+}
 function renderPanel() {
   if (!panel) return;
+  if (panel === 'ending') {
+    if (!$('ending-video')) renderEnding();
+    return;
+  }
   const title = document.createElement('h2');
   title.id = 'event-title';
   const icon = document.createElement('div');
@@ -731,12 +761,23 @@ function renderPanel() {
     actions.append(button(t('treasure'), 'primary', () => {
       if (state.open) return;
       effect('chest');
-      effect('applause');
       state.open = true;
       score(chestPoints(state.stage));
       save();
       render();
-      openPanel('result');
+      if (state.stage === stages.length - 1) {
+        setCinematicMode(true);
+        openPanel('ending');
+        const video = $('ending-video');
+        void video?.play().catch(() => {
+          if (panel !== 'ending') return;
+          video.muted = true;
+          void video.play().catch(finishEnding);
+        });
+      } else {
+        effect('applause');
+        openPanel('result');
+      }
     }));
   } else {
     title.textContent = t('cleared');
@@ -905,7 +946,11 @@ document.addEventListener('visibilitychange', () => {
     duckMusic(false);
   }
 });
-$('event').addEventListener('cancel', event => { event.preventDefault(); closePanel(); render(); });
+$('event').addEventListener('cancel', event => {
+  event.preventDefault();
+  if (panel === 'ending') finishEnding();
+  else { closePanel(); render(); }
+});
 document.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.target.tagName === 'SELECT') return;
   if (panel) {

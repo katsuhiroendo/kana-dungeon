@@ -682,3 +682,11 @@ html:has(#event.battle-dialog[open]) {overflow:hidden;}
     to {background-position:0% 50%;}
   }
 }
+
+#event.ending-dialog {width:min(840px,100% - 24px);padding:clamp(8px,2vw,18px);}
+.ending-dialog #event-content {display:grid;justify-items:center;gap:5px;}
+.ending-dialog h2 {font-size:clamp(1rem,3vw,1.35rem);margin:0;}
+#ending-video {
+  display:block;width:100%;max-height:calc(100dvh - 110px);aspect-ratio:16 / 9;
+  border:1px solid #bc8a51;border-radius:8px;background:#130c20;
+}

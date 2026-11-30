@@ -2,6 +2,7 @@ const levels = {step:.25,correct:.46,retry:.29,break:.46,chest:.61,applause:.45}
 const tracks = new Map();
 const musicFiles = {explore:'lantern-trail',battle:'forest-guardian'};
 let activeTrack = 'explore';
+let cinematic = false;
 
 function soundtrack(mode) {
   if (!tracks.has(mode)) {
@@ -30,7 +31,7 @@ try {
 function syncMusic() {
   const selected = activeTrack;
   for (const [mode, track] of tracks) if (mode !== selected) track.pause();
-  if (!enabled || document.hidden || preferences.music === 0) {
+  if (!enabled || cinematic || document.hidden || preferences.music === 0) {
     tracks.get(selected)?.pause();
     return;
   }
@@ -50,6 +51,11 @@ export function setBattleMode(active) {
   activeTrack = next;
   const existing = tracks.get('battle');
   if (active && existing) existing.currentTime = 0;
+  syncMusic();
+}
+
+export function setCinematicMode(active) {
+  cinematic = active;
   syncMusic();
 }
 

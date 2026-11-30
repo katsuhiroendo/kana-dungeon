@@ -137,3 +137,12 @@ languages.forEach(([code], index) => {
   const [language,battleMiss] = battleExtras[index];
   Object.assign(copy[code], {language,battleMiss});
 });
+
+const endingCopy = [
+  ['Ending', 'Skip video'], ['Đoạn kết', 'Bỏ qua video'], ['ฉากจบ', 'ข้ามวิดีโอ'],
+  ['Penutup', 'Langkau video'], ['Penutup', 'Lewati video'], ['Final', 'Omitir vídeo'],
+  ['エンディング', 'どうがを スキップ'],
+];
+languages.forEach(([code], index) => {
+  [copy[code].ending, copy[code].skipEnding] = endingCopy[index];
+});
