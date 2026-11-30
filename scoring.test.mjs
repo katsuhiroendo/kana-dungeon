@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addPoints, chestPoints, points } from './scoring.mjs';
+import { addPoints, chestPoints, chestRange, points } from './scoring.mjs';
 
 test('a mistake cannot consume points earned in earlier stages', () => {
   assert.deepEqual(addPoints(0, 300, points.miss), {stageScore:0,totalScore:300,change:0});
   assert.deepEqual(addPoints(5, 305, points.miss), {stageScore:0,totalScore:300,change:-5});
   assert.deepEqual(addPoints(60, 360, points.miss), {stageScore:50,totalScore:350,change:-10});
 });
-test('later treasure chests are worth more', () => {
-  assert.equal(chestPoints(0), 200);
-  assert.equal(chestPoints(5), 325);
-  assert.deepEqual(addPoints(100, 100, chestPoints(0)), {stageScore:300,totalScore:300,change:200});
+test('treasure chests award one of five values in the displayed range', () => {
+  assert.deepEqual(chestRange(0), [150, 250]);
+  assert.deepEqual(chestRange(5), [275, 375]);
+  assert.deepEqual([0, .2, .4, .6, .999].map(value => chestPoints(0, () => value)), [150, 175, 200, 225, 250]);
+  assert.deepEqual(addPoints(100, 100, chestPoints(0, () => .4)), {stageScore:300,totalScore:300,change:200});
 });
 
 test('a monster failure deducts ten points even at zero', () => {

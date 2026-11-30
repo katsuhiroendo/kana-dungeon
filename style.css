@@ -620,3 +620,31 @@ html:has(#event.battle-dialog[open]) {overflow:hidden;}
 }
 .ladder-goals [data-prize=true] {color:#ffdf79;}
 .ladder-goals [data-arrived=true] {outline:2px solid #ffda75;box-shadow:0 0 11px #ffb744ad;}
+
+.treasure-icon:has(.chest-reward) {position:relative;z-index:3;}
+.chest-reward {
+  position:absolute;top:56%;left:50%;translate:-50% -50%;padding:0 10px;
+  color:#fff4a2;white-space:nowrap;
+  font:clamp(2.7rem,12vw,4.4rem)/1 Impact,"Arial Black",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+  background:linear-gradient(112deg,#ffb52c 20%,#fffde1 42%,#fff 49%,#ffd364 57%,#ff9b2c 80%);
+  background-size:240% 100%;background-position:100% 50%;background-clip:text;
+  -webkit-text-fill-color:transparent;-webkit-text-stroke:1px #fff1a1;
+  filter:drop-shadow(0 3px 0 #713012) drop-shadow(0 0 8px #ff9e20);
+}
+.treasure-icon:has(.chest-reward)::before {
+  content:"✦　 ✧　 ✦";position:absolute;inset:40% -22px auto;pointer-events:none;
+  color:#fff6bd;font-size:1.45rem;text-shadow:0 0 9px #ff9619,0 0 19px #ffc531;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .chest-reward {animation:chest-reward-arrive .7s cubic-bezier(.16,.8,.26,1.35) both,chest-reward-shine 1.25s .4s ease-out 2;}
+  .treasure-icon:has(.chest-reward)::before {animation:chest-reward-arrive .8s .14s ease-out both;}
+  @keyframes chest-reward-arrive {
+    from {scale:.25;opacity:0;}
+    to {scale:1;opacity:1;}
+  }
+  @keyframes chest-reward-shine {
+    from {background-position:100% 50%;}
+    to {background-position:0% 50%;}
+  }
+}

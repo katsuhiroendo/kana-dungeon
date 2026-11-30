@@ -6,8 +6,17 @@ export const points = Object.freeze({
   miss: -10
 });
 
-export function chestPoints(stage) {
-  return 200 + stage * 25;
+const chestStep = 25;
+
+export function chestRange(stage) {
+  const minimum = 150 + stage * chestStep;
+  return [minimum, minimum + 4 * chestStep];
+}
+
+export function chestPoints(stage, random = Math.random) {
+  const [minimum, maximum] = chestRange(stage);
+  const choices = (maximum - minimum) / chestStep + 1;
+  return minimum + Math.floor(random() * choices) * chestStep;
 }
 
 export function addPoints(stageScore, totalScore, amount, allowDebt = false) {

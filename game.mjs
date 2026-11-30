@@ -1,5 +1,5 @@
 import { copy, languages } from './copy.mjs';
-import { addPoints, chestPoints, points } from './scoring.mjs';
+import { addPoints, chestPoints, chestRange, points } from './scoring.mjs';
 import { neighbor, questions, stages } from './stages.mjs';
 import { duckMusic, effect, setBattleMode, setVolume, startMusic, stopEffect, volume } from './audio.mjs';
 import { ladderDestination, makeLadder, resolveRound, symbols } from './minigames.mjs';
@@ -88,7 +88,7 @@ function scoreDisplay() {
   $('score-change').textContent = scoreChange ? (scoreChange > 0 ? '+' : '−') + number.format(Math.abs(scoreChange)) : '';
   $('score-change').dataset.negative = String(scoreChange < 0);
   $('score-guide-label').textContent = t('scoreRules');
-  $('score-guide').textContent = t('scoreGuide').replace('{chest}', number.format(chestPoints(state.stage)));
+  $('score-guide').textContent = t('scoreGuide').replace('{chest}', number.formatRange(...chestRange(state.stage)));
 }
 function nextCell(origin, dy, dx) {
   return neighbor(origin, dy, dx, maze().size);
@@ -716,6 +716,7 @@ function renderPanel() {
     title.textContent = t('chest');
     icon.classList.add('treasure-icon');
     actions.append(button(t('treasure'), 'primary', () => {
+      if (state.open) return;
       effect('chest');
       effect('applause');
       state.open = true;
@@ -731,6 +732,13 @@ function renderPanel() {
     const clearScores = document.createElement('div');
     clearScores.className = 'clear-scores';
     const number = new Intl.NumberFormat(locale);
+    if (scoreChange > 0) {
+      const reward = document.createElement('output');
+      reward.className = 'chest-reward';
+      reward.textContent = '+' + number.format(scoreChange);
+      icon.removeAttribute('aria-hidden');
+      icon.append(reward);
+    }
     for (const stat of ['stageScore','totalScore']) {
       const statLine = document.createElement('span');
       const amount = document.createElement('strong');
@@ -752,7 +760,7 @@ function renderPanel() {
     actions.append(review, button(t(state.stage === stages.length - 1 ? 'reset' : 'next'), 'primary', nextStage),
       button(t('back'), 'quiet', () => { closePanel(); render(); $('begin').focus(); }));
   }
-  if ((panel === 'question' && isMonster()) || (scoreChange && ['question','answer','minigame','result'].includes(panel))) {
+  if ((panel === 'question' && isMonster()) || (scoreChange && ['question','answer','minigame'].includes(panel))) {
     const delta = document.createElement('output');
     delta.className = 'event-score';
     delta.dataset.negative = String(scoreChange < 0);
