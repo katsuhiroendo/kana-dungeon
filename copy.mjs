@@ -100,13 +100,13 @@ languages.forEach(([code], index) => {
 });
 
 const scoreCopy = [
-  ['Stage score','Total score','Scoring','Monster +100 · Rock +60 · Wall +80 · Minigame +50 · Chest +{chest} · Wrong kana −10'],
-  ['Điểm màn','Tổng điểm','Cách tính điểm','Quái vật +100 · Đá +60 · Tường +80 · Trò chơi nhỏ +50 · Rương +{chest} · Sai kana −10'],
-  ['คะแนนด่าน','คะแนนรวม','วิธีคิดคะแนน','มอนสเตอร์ +100 · หิน +60 · กำแพง +80 · มินิเกม +50 · หีบ +{chest} · ตอบคานะผิด −10'],
-  ['Markah peringkat','Jumlah markah','Cara pengiraan','Raksasa +100 · Batu +60 · Dinding +80 · Permainan mini +50 · Peti +{chest} · Kana salah −10'],
-  ['Skor tahap','Skor total','Cara menghitung skor','Monster +100 · Batu +60 · Dinding +80 · Gim mini +50 · Peti +{chest} · Kana salah −10'],
-  ['Puntos del nivel','Puntuación total','Cómo puntuar','Monstruo +100 · Roca +60 · Muro +80 · Minijuego +50 · Cofre +{chest} · Kana incorrecto −10'],
-  ['ステージ とくてん','ごうけい とくてん','てんすうの ルール','モンスター +100 ・ いわ +60 ・ かべ +80 ・ ミニゲーム +50 ・ たからばこ +{chest} ・ もじの まちがい −10']
+  ['Stage score','Total score','Scoring','Monster +100 · Rock +60 · Wall +80 · Minigame +50 / miss −10 · Chest +{chest} · Wrong kana −10'],
+  ['Điểm màn','Tổng điểm','Cách tính điểm','Quái vật +100 · Đá +60 · Tường +80 · Trò chơi nhỏ +50 / thua −10 · Rương +{chest} · Sai kana −10'],
+  ['คะแนนด่าน','คะแนนรวม','วิธีคิดคะแนน','มอนสเตอร์ +100 · หิน +60 · กำแพง +80 · มินิเกม +50 / แพ้ −10 · หีบ +{chest} · ตอบคานะผิด −10'],
+  ['Markah peringkat','Jumlah markah','Cara pengiraan','Raksasa +100 · Batu +60 · Dinding +80 · Permainan mini +50 / kalah −10 · Peti +{chest} · Kana salah −10'],
+  ['Skor tahap','Skor total','Cara menghitung skor','Monster +100 · Batu +60 · Dinding +80 · Gim mini +50 / kalah −10 · Peti +{chest} · Kana salah −10'],
+  ['Puntos del nivel','Puntuación total','Cómo puntuar','Monstruo +100 · Roca +60 · Muro +80 · Minijuego +50 / fallo −10 · Cofre +{chest} · Kana incorrecto −10'],
+  ['ステージ とくてん','ごうけい とくてん','てんすうの ルール','モンスター +100 ・ いわ +60 ・ かべ +80 ・ ミニゲーム +50／はずれ −10 ・ たからばこ +{chest} ・ もじの まちがい −10']
 ];
 languages.forEach(([code], index) => {
   const [stageScore,totalScore,scoreRules,scoreGuide] = scoreCopy[index];

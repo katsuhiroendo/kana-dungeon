@@ -1,4 +1,4 @@
-import { copy, languages } from './copy.mjs?v=courses';
+import { copy, languages } from './copy.mjs?v=minigame-score';
 import { addPoints, chestPoints, chestRange, points } from './scoring.mjs';
 import { neighbor, stages } from './stages.mjs?v=questions';
 import { courses } from './courses.mjs';
@@ -365,6 +365,10 @@ const rouletteSpinMs = 1400;
 function playRound(game, choice) {
   if (round) return;
   round = {choice, ...resolveRound(game, choice, Math.random, ladderBoard)};
+  if (!round.win && !round.tie) {
+    score(points.miss, true);
+    save();
+  }
   startMusic();
   if (['ladder','roulette'].includes(game) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     round.tracing = true;
@@ -380,14 +384,16 @@ function revealRound(game) {
   if (round.win) {
     state.opened.push(state.encounter);
     score(points.minigame);
-    scoreDisplay();
     save();
   }
+  scoreDisplay();
   renderPanel();
   $('event-content').querySelector(round.win ? '.primary' : '.quiet')?.focus();
   if (!round.win) {
     retryTimer = setTimeout(() => {
       round = null;
+      scoreChange = 0;
+      scoreDisplay();
       ladderBoard = makeLadder();
       renderPanel();
       focusChoice(0);
@@ -836,7 +842,7 @@ function renderPanel() {
     actions.append(review, button(t(state.stage === stages.length - 1 ? 'reset' : 'next'), 'primary', nextStage),
       button(t('back'), 'quiet', () => { closePanel(); render(); $('begin').focus(); }));
   }
-  if ((panel === 'question' && isMonster()) || (scoreChange && ['question','answer','minigame'].includes(panel))) {
+  if ((panel === 'question' && isMonster()) || (scoreChange && ['question','answer','minigame'].includes(panel) && !(panel === 'minigame' && round?.tracing))) {
     const delta = document.createElement('output');
     delta.className = 'event-score';
     delta.dataset.negative = String(scoreChange < 0);
