@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#112b27">
   <title>Kana Dungeon · かなダンジョン</title>
-  <link rel="stylesheet" href="style.css?v=battle-win">
-  <script type="module" src="game.mjs?v=course-endings"></script>
+  <link rel="stylesheet" href="style.css?v=ranking-popup">
+  <script type="module" src="game.mjs?v=ranking-popup"></script>
 </head>
 <body>
   <main class="shell">
@@ -40,6 +40,7 @@
         <div class="adventure-actions">
           <button id="begin" class="primary" type="button"></button>
           <button id="save-exit" class="secondary" type="button" hidden></button>
+          <button id="show-ranking" class="secondary" type="button"></button>
         </div>
       </section>
       <section class="map-card" aria-labelledby="map-title">
@@ -53,6 +54,21 @@
     <dialog id="event" aria-labelledby="event-title">
       <div class="battle-lightning" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div id="event-content"></div>
+    </dialog>
+    <dialog id="ranking-dialog" class="ranking-dialog" aria-labelledby="ranking-title">
+      <div class="ranking-card">
+        <div class="ranking-header">
+          <span class="ranking-sigil" aria-hidden="true">✦</span>
+          <h2 id="ranking-title">TOP 3 ADVENTURERS</h2>
+          <span class="ranking-sigil" aria-hidden="true">✦</span>
+        </div>
+        <p class="ranking-sub" id="ranking-sub">HIGH SCORE RANKING</p>
+        <div id="ranking-rows" class="ranking-rows"></div>
+        <div id="ranking-mybest" class="ranking-mybest" hidden></div>
+        <div class="ranking-actions">
+          <button id="ranking-close" class="primary" type="button"></button>
+        </div>
+      </div>
     </dialog>
   </main>
   <audio id="voice" preload="none"></audio>

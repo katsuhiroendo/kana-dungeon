@@ -163,3 +163,18 @@ languages.forEach(([code], index) => {
 
 const characterRock = ['Character rock','Đá ký tự','หินตัวอักษร','Batu aksara','Batu karakter','Roca de caracteres','もじの いわ'];
 languages.forEach(([code], index) => { copy[code].courseRockTitle = characterRock[index]; });
+
+const rankingStrings = [
+  ['TOP 3 ADVENTURERS', 'HIGH SCORE RANKING', 'Ranking', 'Continue adventure', 'Close', 'YOUR BEST', 'No scores recorded yet.', 'Stage'],
+  ['TOP 3 NHÀ THÁM HIỂM', 'KỶ LỤC ĐIỂM CAO', 'Xếp hạng', 'Tiếp tục thám hiểm', 'Đóng', 'KỶ LỤC CỦA BẠN', 'Chưa có điểm nào.', 'Màn'],
+  ['3 อันดับนักผจญภัยยอดเยี่ยม', 'คะแนนสูงสุดในดันเจี้ยน', 'อันดับ', 'ผจญภัยต่อ', 'ปิด', 'สถิติของคุณ', 'ยังไม่มีบันทึกคะแนน', 'ด่าน'],
+  ['TOP 3 PENGEMBARA', 'SKOR TERTINGGI DUNGEON', 'Kedudukan', 'Teruskan pengembaraan', 'Tutup', 'REKOD ANDA', 'Tiada rekod skor lagi.', 'Peringkat'],
+  ['TOP 3 PETUALANG', 'SKOR TERTINGGI DUNGEON', 'Peringkat', 'Lanjutkan petualangan', 'Tutup', 'REKOR TERBAIKMU', 'Belum ada skor tercatat.', 'Tahap'],
+  ['TOP 3 AVENTUREROS', 'RÉCORDS DE MAZMORRA', 'Clasificación', 'Continuar aventura', 'Cerrar', 'TU MEJOR RÉCORD', 'Sin puntuaciones registradas.', 'Nivel'],
+  ['トップ3 ぼうけんしゃ', 'ハイスコア ランキング', 'ランキング', 'ぼうけんへ進む', 'とじる', 'あなたの さいこうきろく', 'まだ きろくが ありません。', 'ステージ'],
+];
+const rankingKeys = ['top3Title', 'top3Sub', 'rankingBtn', 'rankingClose', 'closeBtn', 'myBestLabel', 'noRecord', 'stageWord'];
+languages.forEach(([code], index) => {
+  for (const [i, key] of rankingKeys.entries()) copy[code][key] = rankingStrings[index][i];
+});
+

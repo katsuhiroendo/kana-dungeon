@@ -826,3 +826,192 @@ body:is([data-course=n5],[data-course=n4]) .tile[data-kind=kanaRock] {font-size:
     100% {scale:1.24;rotate:15deg;opacity:0;}
   }
 }
+
+/* TOP 3 Ranking Dialog */
+#ranking-dialog {
+  width: min(480px, 100% - 24px);
+  padding: clamp(16px, 3.5vw, 24px);
+  border: 2px solid #e5b364;
+  border-radius: 8px 24px;
+  background: radial-gradient(ellipse at 50% 0%, #2a4738 0%, #152820 65%, #0d1b16 100%);
+  box-shadow: inset 0 0 0 3px #f5d48b30, 0 0 35px #1a3c2ec0, 0 25px 70px #000d;
+}
+
+#ranking-dialog::backdrop {
+  background: #071512cc;
+  backdrop-filter: blur(6px);
+}
+
+.ranking-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ranking-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.ranking-header h2 {
+  margin: 0;
+  font-family: var(--game-display);
+  font-size: clamp(1.25rem, 4vw, 1.7rem);
+  letter-spacing: .08em;
+  background: linear-gradient(180deg, #fff7d6 0%, #ffcf68 55%, #c87e2b 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));
+}
+
+.ranking-sigil {
+  color: #ffcf68;
+  font-size: 1.2rem;
+  filter: drop-shadow(0 0 8px #f59e0b);
+}
+
+.ranking-sub {
+  margin: -4px 0 6px !important;
+  font-family: var(--game-display);
+  font-size: .8rem;
+  letter-spacing: .18em;
+  color: #a4c9b3 !important;
+  text-shadow: 0 1px #091a13;
+}
+
+.ranking-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ranking-row {
+  display: grid;
+  grid-template-columns: 46px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 6px 14px;
+  background: linear-gradient(135deg, rgba(25, 48, 38, 0.9), rgba(16, 32, 26, 0.95));
+  border: 1px solid #7a9c8744;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 3px 8px rgba(0,0,0,0.3);
+  text-align: left;
+}
+
+.ranking-row.rank-1 {
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, rgba(74, 53, 20, 0.65), rgba(30, 22, 10, 0.85));
+  box-shadow: inset 0 0 0 1px #fef08a40, 0 0 15px rgba(245, 158, 11, 0.35);
+}
+
+.ranking-row.rank-2 {
+  border-color: #94a3b8;
+  background: linear-gradient(135deg, rgba(45, 55, 72, 0.65), rgba(20, 25, 35, 0.85));
+  box-shadow: inset 0 0 0 1px #e2e8f030, 0 0 12px rgba(148, 163, 184, 0.25);
+}
+
+.ranking-row.rank-3 {
+  border-color: #b45309;
+  background: linear-gradient(135deg, rgba(60, 36, 21, 0.65), rgba(28, 18, 12, 0.85));
+  box-shadow: inset 0 0 0 1px #fed7aa30, 0 0 12px rgba(180, 83, 9, 0.25);
+}
+
+.ranking-row.is-me {
+  outline: 2px solid #2dd4bf;
+  outline-offset: 1px;
+}
+
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--game-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+}
+
+.rank-player {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rank-name {
+  font-family: var(--game-display);
+  font-size: clamp(.88rem, 2.8vw, 1.02rem);
+  color: #fff8e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rank-detail {
+  font-size: .74rem;
+  color: #8bb39c;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.rank-tag {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #1e3a2d;
+  color: #d1fae5;
+  font-size: .68rem;
+}
+
+.rank-score {
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: clamp(1.2rem, 3.5vw, 1.45rem);
+  color: #fef08a;
+  letter-spacing: .04em;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+}
+
+.ranking-mybest {
+  margin-top: 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #113628, #0a2118);
+  border: 1px dashed #2dd4bf88;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: .84rem;
+}
+
+.ranking-mybest[hidden] {
+  display: none !important;
+}
+
+.mybest-label {
+  font-family: var(--game-display);
+  color: #2dd4bf;
+  font-weight: 700;
+  font-size: .75rem;
+  letter-spacing: .08em;
+}
+
+.mybest-score {
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 1.15rem;
+  color: #fef08a;
+}
+
+.ranking-actions {
+  margin-top: 8px;
+  display: flex;
+  justify-content: center;
+}
+
+.ranking-actions button {
+  min-height: 48px;
+  padding: 8px 32px;
+  font-size: 1.05rem;
+}
+

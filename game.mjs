@@ -1,4 +1,4 @@
-import { copy, languages } from './copy.mjs?v=battle-win';
+import { copy, languages } from './copy.mjs?v=ranking-popup';
 import { addPoints, chestPoints, chestRange, minigamePoints, minigameRange, monsterPoints, monsterRange, points } from './scoring.mjs?v=battle-win';
 import { mazeForStage, neighbor, stages } from './stages.mjs?v=random-maze';
 import { battleQuestionOrder, courseQuestion, courses } from './courses.mjs?v=random-maze';
@@ -7,6 +7,266 @@ import { ladderDestination, makeLadder, resolveRound, symbols } from './minigame
 
 const $ = id => document.getElementById(id);
 const key = 'kana-dungeon:v2';
+
+const JLS_API_ORIGIN = location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+  ? 'http://localhost:8787'
+  : 'https://jls-prod.xendouk.workers.dev';
+const SHARED_SECRET = 'jls-kana-dungeon-sso-secret-202611';
+
+let session = null;
+let studioTop3 = [];
+let studioMyBest = null;
+const localRankingKey = 'kana-dungeon:ranking:v1';
+
+function parseBase64Url(str) {
+  try {
+    let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const binary = atob(b64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+async function verifyTicket(ticket, secret) {
+  try {
+    if (!ticket || typeof ticket !== 'string') return null;
+    const parts = ticket.split('.');
+    if (parts.length !== 2) return null;
+    const [payloadB64, sigB64] = parts;
+    const sigBytes = parseBase64Url(sigB64);
+    if (!sigBytes) return null;
+
+    const enc = new TextEncoder();
+    const keyObj = await crypto.subtle.importKey(
+      'raw',
+      enc.encode(secret),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['verify']
+    );
+    const isValid = await crypto.subtle.verify('HMAC', keyObj, sigBytes, enc.encode(payloadB64));
+    if (!isValid) return null;
+
+    const payloadBytes = parseBase64Url(payloadB64);
+    if (!payloadBytes) return null;
+    const payload = JSON.parse(new TextDecoder().decode(payloadBytes));
+
+    const now = Math.floor(Date.now() / 1000);
+    if (payload.exp && payload.exp < now - 60) return null;
+    if (payload.aud !== 'kana-dungeon') return null;
+    if (!payload.uid) return null;
+
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+async function initSession() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const ticketParam = urlParams.get('ticket');
+
+  if (ticketParam) {
+    session = await verifyTicket(ticketParam, SHARED_SECRET);
+    if (session) {
+      session.ticket = ticketParam;
+      try {
+        sessionStorage.setItem('kana-dungeon-jls-session', JSON.stringify(session));
+        localStorage.setItem('kana-dungeon-sso-ticket', ticketParam);
+      } catch {}
+      urlParams.delete('ticket');
+      const newQuery = urlParams.toString();
+      const newUrl = window.location.pathname + (newQuery ? '?' + newQuery : '') + window.location.hash;
+      window.history.replaceState({}, document.title, newUrl);
+    }
+  }
+
+  if (!session) {
+    try {
+      const stored = sessionStorage.getItem('kana-dungeon-jls-session');
+      if (stored) session = JSON.parse(stored);
+    } catch {}
+  }
+
+  if (session && !session.ticket) {
+    try {
+      const savedTicket = localStorage.getItem('kana-dungeon-sso-ticket');
+      if (savedTicket) session.ticket = savedTicket;
+    } catch {}
+  }
+}
+
+function readLocalRanking() {
+  try {
+    const data = JSON.parse(localStorage.getItem(localRankingKey));
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalRanking(entry) {
+  try {
+    const list = readLocalRanking();
+    const existing = list.findIndex(r => r.name === entry.name && r.course === entry.course);
+    if (existing >= 0) {
+      if (entry.score > list[existing].score) list[existing] = entry;
+    } else {
+      list.push(entry);
+    }
+    list.sort((a, b) => b.score - a.score);
+    localStorage.setItem(localRankingKey, JSON.stringify(list.slice(0, 10)));
+  } catch {}
+}
+
+async function fetchTop3(targetCourse = course) {
+  const ticket = session?.ticket || localStorage.getItem('kana-dungeon-sso-ticket') || '';
+  try {
+    const url = `${JLS_API_ORIGIN}/api/v1/kana-dungeon/top3?course=${targetCourse}${ticket ? `&ticket=${ticket}` : ''}`;
+    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && Array.isArray(data.top3)) {
+        studioTop3 = data.top3;
+        studioMyBest = data.myBest || null;
+        return data;
+      }
+    }
+  } catch {}
+
+  const localList = readLocalRanking().filter(r => r.course === targetCourse || targetCourse === 'all');
+  studioTop3 = localList.slice(0, 3).map((r, i) => ({
+    rank: i + 1,
+    name: r.name,
+    course: r.course,
+    stage: r.stage,
+    score: r.score,
+    isMe: session?.uid ? r.uid === session.uid : false
+  }));
+  return { top3: studioTop3, myBest: studioMyBest };
+}
+
+async function submitScore(targetCourse = course, stage = state.stage, score = state.totalScore) {
+  const playerName = session?.name || 'Adventurer';
+  saveLocalRanking({
+    uid: session?.uid || 'local',
+    name: playerName,
+    course: targetCourse,
+    stage,
+    score
+  });
+
+  const ticket = session?.ticket || localStorage.getItem('kana-dungeon-sso-ticket');
+  if (!ticket) return await fetchTop3(targetCourse);
+
+  try {
+    const url = `${JLS_API_ORIGIN}/api/v1/kana-dungeon/scores`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        ticket,
+        course: targetCourse,
+        stage,
+        score
+      })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && Array.isArray(data.top3)) {
+        studioTop3 = data.top3;
+        studioMyBest = data.myBest || null;
+        return data;
+      }
+    }
+  } catch {}
+  return await fetchTop3(targetCourse);
+}
+
+async function showRankingDialog(targetCourse = course, onContinue = null, isEnding = false) {
+  const dialog = $('ranking-dialog');
+  if (!dialog) return;
+
+  $('ranking-title').textContent = t('top3Title');
+  $('ranking-sub').textContent = t('top3Sub') + ' · ' + t(targetCourse);
+  $('ranking-close').textContent = isEnding ? t('closeBtn') : t('rankingClose');
+
+  const rowsContainer = $('ranking-rows');
+  const myBestContainer = $('ranking-mybest');
+  rowsContainer.textContent = '';
+  myBestContainer.hidden = true;
+
+  await fetchTop3(targetCourse);
+
+  const format = new Intl.NumberFormat(locale);
+  const medals = ['🥇', '🥈', '🥉'];
+
+  if (!studioTop3 || studioTop3.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'ranking-empty';
+    empty.textContent = t('noRecord');
+    rowsContainer.append(empty);
+  } else {
+    studioTop3.forEach(item => {
+      const row = document.createElement('div');
+      row.className = `ranking-row rank-${item.rank}` + (item.isMe ? ' is-me' : '');
+
+      const badge = document.createElement('span');
+      badge.className = 'rank-badge';
+      badge.textContent = `${medals[item.rank - 1] || ''} ${item.rank}`;
+
+      const player = document.createElement('div');
+      player.className = 'rank-player';
+      const name = document.createElement('strong');
+      name.className = 'rank-name';
+      name.textContent = item.name || 'Adventurer';
+
+      const detail = document.createElement('span');
+      detail.className = 'rank-detail';
+      const tag = document.createElement('span');
+      tag.className = 'rank-tag';
+      tag.textContent = t(item.course || targetCourse);
+      detail.append(tag, document.createTextNode(` ${t('stageWord')} ${item.stage + 1}`));
+
+      player.append(name, detail);
+
+      const scoreEl = document.createElement('strong');
+      scoreEl.className = 'rank-score';
+      scoreEl.textContent = format.format(item.score);
+
+      row.append(badge, player, scoreEl);
+      rowsContainer.append(row);
+    });
+  }
+
+  if (studioMyBest) {
+    myBestContainer.hidden = false;
+    myBestContainer.replaceChildren();
+    const label = document.createElement('span');
+    label.className = 'mybest-label';
+    label.textContent = t('myBestLabel');
+
+    const score = document.createElement('strong');
+    score.className = 'mybest-score';
+    score.textContent = `#${studioMyBest.rank} · ${format.format(studioMyBest.score)} pts`;
+
+    myBestContainer.append(label, score);
+  }
+
+  $('ranking-close').onclick = () => {
+    dialog.close();
+    if (typeof onContinue === 'function') onContinue();
+  };
+
+  if (!dialog.open) {
+    dialog.showModal();
+    $('ranking-close').focus();
+  }
+}
 const directions = [
   ['up', '↑', -1, 0], ['left', '←', 0, -1],
   ['down', '↓', 1, 0], ['right', '→', 0, 1]
@@ -685,6 +945,11 @@ function finishEnding() {
   setCinematicMode(false);
   effect('applause');
   openPanel('result');
+  void submitScore(course, state.stage, state.totalScore).then(() => {
+    setTimeout(() => {
+      showRankingDialog(course, null, true);
+    }, 1200);
+  });
 }
 function renderEnding() {
   const title = document.createElement('h2');
@@ -915,6 +1180,8 @@ function render() {
   }
   $('save-exit').textContent = t('saveExit');
   $('save-exit').hidden = !state.active || Boolean(state.paused) || state.open;
+  $('show-ranking').textContent = '🏆 ' + t('rankingBtn');
+  $('show-ranking').hidden = state.active && !state.paused && !state.open;
   $('language').setAttribute('aria-label', t('language'));
   $('language-label').textContent = t('language');
   for (const flag of $('language').querySelectorAll('button')) {
@@ -1019,18 +1286,23 @@ $('courses').replaceChildren(...Object.keys(courses).map(id => {
   option.dataset.course = id;
   return option;
 }));
-function saveAndExit() {
+async function saveAndExit() {
   state.paused = true;
   save();
   if (saveError) state.paused = false;
   else {
     if (panel) closePanel();
     pauseGameAudio();
+    await submitScore(course, state.stage, state.totalScore);
+    showRankingDialog(course, () => {
+      $('begin').focus({preventScroll:true});
+    }, true);
   }
   render();
-  if (!saveError) $('begin').focus({preventScroll:true});
+  if (!saveError && !$('ranking-dialog')?.open) $('begin').focus({preventScroll:true});
 }
 $('save-exit').onclick = saveAndExit;
+$('show-ranking').onclick = () => showRankingDialog(course);
 function newMazeSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0];
 }
@@ -1104,4 +1376,10 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
   if (!event.repeat) move(nextCell(state.position, direction[2], direction[3]), true);
 });
+await initSession();
 render();
+if (!state.active || state.paused) {
+  setTimeout(() => {
+    showRankingDialog(course);
+  }, 450);
+}
