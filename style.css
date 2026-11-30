@@ -71,13 +71,16 @@ dialog p {margin:6px 0 14px;color:#d3dcc5;}
 }
 .choice::before {
   content:"";position:absolute;inset:6px 5px 47px;
-  background:var(--spirit) center / contain no-repeat;
+  background:var(--choice-art) center / contain no-repeat;
 }
 .choice {padding-top:64px;color:#fff1d3;}
 .choice:hover {background:#46604b;}
-.choice[data-spirit="0"] {--spirit:url(assets/spirit-violet.webp);}
-.choice[data-spirit="1"] {--spirit:url(assets/spirit-sage.webp);}
-.choice[data-spirit="2"] {--spirit:url(assets/spirit-peach.webp);}
+.choice[data-spirit="0"] {--choice-art:url(assets/spirit-violet.webp);}
+.choice[data-spirit="1"] {--choice-art:url(assets/spirit-sage.webp);}
+.choice[data-spirit="2"] {--choice-art:url(assets/spirit-peach.webp);}
+.choice[data-hammer="0"] {--choice-art:url(assets/hammer-wood.webp);}
+.choice[data-hammer="1"] {--choice-art:url(assets/hammer-stone.webp);}
+.choice[data-hammer="2"] {--choice-art:url(assets/hammer-gold.webp);}
 @media(prefers-reduced-motion:no-preference) {
   .forest-spirit {animation:spirit-hover 2.3s ease-in-out infinite alternate;}
   @keyframes spirit-hover {to {transform:translateY(-5px);}}

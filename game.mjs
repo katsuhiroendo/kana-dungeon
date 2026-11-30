@@ -416,7 +416,8 @@ function renderPanel() {
     state.choices.forEach((char, index) => {
       const choice = button(char, 'choice', () => choose(char));
       choice.lang = 'ja';
-      choice.dataset.spirit = String(index);
+      if (gate?.wall) choice.dataset.hammer = String(index);
+      else choice.dataset.spirit = String(index);
       choice.title = String(index + 1);
       choice.dataset.selected = String(index === selectedChoice);
       choice.onfocus = () => {
