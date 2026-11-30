@@ -690,3 +690,30 @@ html:has(#event.battle-dialog[open]) {overflow:hidden;}
   display:block;width:100%;max-height:calc(100dvh - 110px);aspect-ratio:16 / 9;
   border:1px solid #bc8a51;border-radius:8px;background:#130c20;
 }
+
+.courses,.adventure-actions {display:flex;flex-wrap:wrap;align-items:center;gap:7px;}
+.courses {margin:0 0 14px;}
+.course-button {
+  min-height:41px;padding:6px 12px;border:1px solid #ad8250;border-radius:6px 12px;
+  background:#242a2b;color:#ffe6b1;font: .82rem var(--game-display);
+}
+.course-button[aria-pressed=true] {
+  border-color:#ffe29c;background:linear-gradient(#90502d,#602b26);box-shadow:0 0 9px #ffb14c7a;
+}
+body[data-course=katakana] .map-card {background:linear-gradient(145deg,#17465b,#102a32 70%);}
+body[data-course=n5] .map-card {background:linear-gradient(145deg,#5b2b38,#261725 70%);}
+body[data-course=n4] .map-card {background:linear-gradient(145deg,#413a69,#211c3a 70%);}
+body:is([data-course=n5],[data-course=n4]) .tile[data-kind=kanaRock] {font-size:clamp(.5rem,1.9vw,.87rem);}
+.question-footer {
+  display:flex;align-items:center;justify-content:center;gap:4px;width:100%;
+}
+.question-footer .quiet {font-size:.79rem;padding-inline:7px;}
+.battle-dialog .question-footer {padding-inline:32px;}
+@media(max-width:360px) {
+  .battle-dialog .question-footer {padding-inline:16px;}
+  .battle-dialog .event-score {font-size:.72rem;}
+}
+@media(max-height:350px) {
+  .battle-dialog .question-footer {padding-inline:10px;}
+  .battle-dialog .question-footer .quiet {min-height:30px;padding-inline:4px;font-size:.72rem;line-height:1.1;}
+}

@@ -146,3 +146,20 @@ const endingCopy = [
 languages.forEach(([code], index) => {
   [copy[code].ending, copy[code].skipEnding] = endingCopy[index];
 });
+
+const courseStrings = [
+  ['Course','Hiragana','Katakana','Kanji N5','Kanji N4','Listen and choose the missing character.','Choose the character that matches the clue on the rock.','Try a different character.','Listen and choose the matching character to break the wall.','Meet your first character','Save and exit','Progress saved. Choose Continue to return.'],
+  ['Khóa học','Hiragana','Katakana','Kanji N5','Kanji N4','Nghe và chọn ký tự còn thiếu.','Chọn ký tự khớp với gợi ý trên đá.','Thử một ký tự khác.','Nghe và chọn ký tự đúng để phá tường.','Làm quen với ký tự đầu tiên','Lưu và thoát','Đã lưu. Chọn Tiếp tục để quay lại.'],
+  ['ด่านการเรียน','ฮิรางานะ','คาตากานะ','คันจิ N5','คันจิ N4','ฟังแล้วเลือกตัวอักษรที่หายไป','เลือกตัวอักษรที่ตรงกับคำใบ้บนหิน','ลองเลือกตัวอักษรอื่น','ฟังและเลือกตัวอักษรให้ถูกเพื่อทำลายกำแพง','รู้จักตัวอักษรแรก','บันทึกและออก','บันทึกแล้ว เลือกเล่นต่อเพื่อกลับมา'],
+  ['Kursus','Hiragana','Katakana','Kanji N5','Kanji N4','Dengar dan pilih aksara yang hilang.','Pilih aksara yang sepadan dengan petunjuk pada batu.','Cuba aksara lain.','Dengar dan pilih aksara yang betul untuk memecahkan dinding.','Kenali aksara pertama','Simpan dan keluar','Kemajuan disimpan. Pilih Sambung untuk kembali.'],
+  ['Kursus','Hiragana','Katakana','Kanji N5','Kanji N4','Dengarkan dan pilih karakter yang hilang.','Pilih karakter yang sesuai dengan petunjuk pada batu.','Coba karakter lain.','Dengarkan dan pilih karakter yang tepat untuk menghancurkan dinding.','Kenali karakter pertama','Simpan dan keluar','Progres disimpan. Pilih Lanjutkan untuk kembali.'],
+  ['Curso','Hiragana','Katakana','Kanji N5','Kanji N4','Escucha y elige el carácter que falta.','Elige el carácter que corresponde a la pista de la roca.','Prueba con otro carácter.','Escucha y elige el carácter correcto para romper el muro.','Conoce tu primer carácter','Guardar y salir','Partida guardada. Elige Continuar para volver.'],
+  ['コース','ひらがな','カタカナ','漢字 N5','漢字 N4','おとを きいて、あう もじを えらぼう。','いわの ヒントに あう もじを えらぼう。','ちがう もじを えらんでみよう。','おとを きいて、あう もじで かべを こわそう。','はじめての もじ','セーブして おわる','セーブしたよ。「つづきから」で もどれるよ。'],
+];
+const courseKeys = ['course','hiragana','katakana','n5','n4','courseChoose','courseRock','courseRetry','courseWall','courseLearn','saveExit','savedExit'];
+languages.forEach(([code], index) => {
+  for (const [i, key] of courseKeys.entries()) copy[code][key] = courseStrings[index][i];
+});
+
+const characterRock = ['Character rock','Đá ký tự','หินตัวอักษร','Batu aksara','Batu karakter','Roca de caracteres','もじの いわ'];
+languages.forEach(([code], index) => { copy[code].courseRockTitle = characterRock[index]; });

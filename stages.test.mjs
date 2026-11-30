@@ -58,3 +58,19 @@ test('battle phrases and rock prompts are unique with distinct choices and match
   }
   assert.equal(phrases.size, questions.length);
 });
+
+test('all alternate courses cover every encounter with unique choices and audio', async () => {
+  const {courses} = await import('./courses.mjs');
+  for (const [name, glyph] of [['katakana', /\p{Script=Katakana}/u], ['n5', /\p{Script=Han}/u], ['n4', /\p{Script=Han}/u]]) {
+    const bank = courses[name];
+    assert.equal(bank.length, questions.length);
+    assert.equal(new Set(bank.map(item => item.answer)).size, bank.length);
+    for (const item of bank) {
+      assert.equal(new Set([item.answer, ...item.alternatives]).size, 3);
+      assert.ok([item.answer, ...item.alternatives].every(character => glyph.test(character)));
+      for (const kind of ['kana','phrase']) {
+        assert.ok(existsSync(new URL(`./assets/${item.audio}-${kind}.mp3`, import.meta.url)));
+      }
+    }
+  }
+});

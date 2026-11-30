@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#112b27">
   <title>Kana Dungeon · かなダンジョン</title>
-  <link rel="stylesheet" href="style.css?v=ending">
-  <script type="module" src="game.mjs?v=ending-questions"></script>
+  <link rel="stylesheet" href="style.css?v=courses">
+  <script type="module" src="game.mjs?v=courses"></script>
 </head>
 <body>
   <main class="shell">
@@ -29,6 +29,7 @@
         <p class="chapter" id="chapter"></p>
         <h1 id="title"></h1>
         <p id="description"></p>
+        <div id="courses" class="courses" role="group"></div>
         <div class="score-hud" aria-live="polite">
           <div class="score-cell"><span id="stage-score-label"></span><strong id="stage-score">0</strong></div>
           <div class="score-cell"><span id="total-score-label"></span><strong id="total-score">0</strong></div>
@@ -36,7 +37,10 @@
         </div>
         <details class="score-guide"><summary id="score-guide-label"></summary><p id="score-guide"></p></details>
         <div class="progress" id="progress"></div>
-        <button id="begin" class="primary" type="button"></button>
+        <div class="adventure-actions">
+          <button id="begin" class="primary" type="button"></button>
+          <button id="save-exit" class="secondary" type="button" hidden></button>
+        </div>
       </section>
       <section class="map-card" aria-labelledby="map-title">
         <h2 id="map-title"></h2>

@@ -1,7 +1,8 @@
-import { copy, languages } from './copy.mjs?v=ending';
+import { copy, languages } from './copy.mjs?v=courses';
 import { addPoints, chestPoints, chestRange, points } from './scoring.mjs';
-import { neighbor, questions, stages } from './stages.mjs?v=questions';
-import { duckMusic, effect, setBattleMode, setCinematicMode, setVolume, startMusic, stopEffect, volume } from './audio.mjs?v=ending';
+import { neighbor, stages } from './stages.mjs?v=questions';
+import { courses } from './courses.mjs';
+import { duckMusic, effect, pauseGameAudio, setBattleMode, setCinematicMode, setVolume, startMusic, stopEffect, volume } from './audio.mjs?v=courses';
 import { ladderDestination, makeLadder, resolveRound, symbols } from './minigames.mjs';
 
 const $ = id => document.getElementById(id);
@@ -17,38 +18,52 @@ const fresh = (stage = 0) => ({
   stage, position:stages[stage].start, active:false, taught:stage !== 0,
   stageScore:0, totalScore:0, opened:[], broken:[], open:false, encounter:null, attempts:0, choices:[]
 });
-let state = fresh();
+const requestedCourse = new URLSearchParams(location.search).get('course');
+let course = Object.hasOwn(courses, requestedCourse) ? requestedCourse : 'hiragana';
+const progressKey = id => id === 'hiragana' ? key : key + ':' + id;
 let locale = validLocale(language) ? language : 'en';
-try {
-  const saved = JSON.parse(localStorage.getItem(key));
-  const stage = stages[saved?.state?.stage];
-  if (saved?.version === 2 && stage && Number.isInteger(saved.state.position)
-      && stage.cells[saved.state.position]
-      && (stage.cells[saved.state.position] !== '#' || (stage.breakables.includes(saved.state.position)
-        && Array.isArray(saved.state.broken) && saved.state.broken.includes(saved.state.position)))
-      && Array.isArray(saved.state.opened) && Array.isArray(saved.state.choices)) {
-    state = { ...state, ...saved.state };
-    if (!Number.isSafeInteger(state.stageScore)) state.stageScore = 0;
-    if (!Number.isSafeInteger(state.totalScore)) state.totalScore = state.stageScore;
-    if (validLocale(saved.locale)) locale = saved.locale;
-  } else if (!saved) {
-    const old = JSON.parse(localStorage.getItem('kana-dungeon:v1'));
-    const previous = old?.state;
-    if (old?.version === 1 && previous && stages[0].cells[previous.position] !== '#'
-        && Number.isInteger(previous.position) && stages[0].cells[previous.position]) {
-      state = { ...state, position:previous.position, active:previous.active,
-        taught:previous.taught, opened:previous.gate ? [12] : [], open:previous.open };
-      if (validLocale(old.locale)) locale = old.locale;
+function loadProgress(id, restoreLocale = false) {
+  const initial = fresh();
+  try {
+    const saved = JSON.parse(localStorage.getItem(progressKey(id)));
+    const stage = stages[saved?.state?.stage];
+    if (restoreLocale) {
+      const savedLocale = localStorage.getItem('kana-dungeon:language') ?? saved?.locale;
+      if (validLocale(savedLocale)) locale = savedLocale;
     }
-  }
-} catch {}
+    if (saved?.version === 2 && stage && Number.isInteger(saved.state.position)
+        && stage.cells[saved.state.position]
+        && (stage.cells[saved.state.position] !== '#' || (stage.breakables.includes(saved.state.position)
+          && Array.isArray(saved.state.broken) && saved.state.broken.includes(saved.state.position)))
+        && Array.isArray(saved.state.opened) && Array.isArray(saved.state.choices)) {
+      const progress = {...initial, ...saved.state};
+      if (!Number.isSafeInteger(progress.stageScore)) progress.stageScore = 0;
+      if (!Number.isSafeInteger(progress.totalScore)) progress.totalScore = progress.stageScore;
+      return progress;
+    }
+    if (!saved && id === 'hiragana') {
+      const old = JSON.parse(localStorage.getItem('kana-dungeon:v1'));
+      const previous = old?.state;
+      if (old?.version === 1 && Number.isInteger(previous?.position)
+          && stages[0].cells[previous.position] && stages[0].cells[previous.position] !== '#') {
+        if (restoreLocale && validLocale(old.locale)) locale = old.locale;
+        return {...initial, position:previous.position, active:previous.active,
+          taught:previous.taught, opened:previous.gate ? [12] : [], open:previous.open};
+      }
+    }
+  } catch {}
+  return initial;
+}
+let state = loadProgress(course, true);
+const kanjiCourse = () => course === 'n5' || course === 'n4';
+const rockClue = gate => course === 'hiragana' ? gate.roman : courses[course][gate.question].clue;
 const maze = () => stages[state.stage];
 function encounter() {
   const wall = maze().breakables.indexOf(state.encounter);
   if (wall >= 0) return { wall:true, question:maze().wallQuestions[wall] };
   return maze().gates.find(gate => gate.cell === state.encounter);
 }
-const question = () => questions[encounter()?.question ?? 0];
+const question = () => courses[course][encounter()?.question ?? 0];
 let lastAnswer;
 let lastEncounter;
 let round;
@@ -69,7 +84,7 @@ let scoreChange = 0;
 function t(key) { return copy[locale][key]; }
 function save() {
   try {
-    localStorage.setItem(key, JSON.stringify({version:2, locale, state}));
+    localStorage.setItem(progressKey(course), JSON.stringify({version:2, locale, state}));
     saveError = false;
   } catch { saveError = true; }
 }
@@ -235,7 +250,7 @@ function moveDialogFocus(dy, dx) {
 }
 function move(index, focus = false) {
   const {cells, breakables} = maze();
-  if (!state.active || !state.taught || state.open || panel || !cells[index]
+  if (!state.active || state.paused || !state.taught || state.open || panel || !cells[index]
       || !directions.some(([, , dy, dx]) => nextCell(state.position, dy, dx) === index)) return;
   const closedWall = cells[index] === '#' && !state.broken.includes(index);
   if (closedWall && !breakables.includes(index)) return;
@@ -280,7 +295,7 @@ function showQuestion(index) {
   feedback = '';
   openPanel('question');
   focusChoice(0);
-  if (!encounter()?.roman) listen(question(), isMonster());
+  if (!encounter()?.roman) listen(question(), isMonster() || kanjiCourse());
 }
 function answerUsesPhrase() {
   return !lastEncounter?.roman && !lastEncounter?.wall;
@@ -298,7 +313,7 @@ function choose(char) {
     save();
     renderPanel();
     focusChoice(selectedChoice);
-    if (!encounter()?.roman) listen();
+    if (!encounter()?.roman) listen(item, kanjiCourse());
     return;
   }
   lastEncounter = encounter();
@@ -314,7 +329,7 @@ function choose(char) {
   openPanel('answer');
   render();
   $('event-content').querySelector('.primary')?.focus();
-  listen(item, answerUsesPhrase());
+  listen(item, answerUsesPhrase() || kanjiCourse());
 }
 
 function phraseLine(item, answer) {
@@ -679,9 +694,9 @@ function renderPanel() {
   const actions = document.createElement('div');
   actions.className = 'event-actions';
   if (panel === 'learn') {
-    title.textContent = t('learn');
+    title.textContent = t(course === 'hiragana' ? 'learn' : 'courseLearn');
     note.textContent = t('learnBody');
-    icon.textContent = 'き';
+    icon.textContent = question().answer;
     icon.lang = 'ja';
     actions.append(button('♫ ' + t('listen'), 'secondary', () => listen()), button(t('begin'), 'primary', () => {
       state.taught = true;
@@ -696,11 +711,12 @@ function renderPanel() {
     const gate = encounter();
     const roman = gate?.roman;
     const monster = isMonster(gate);
-    title.textContent = t(roman ? 'kanaRock' : gate?.wall ? 'crackedWall' : gate?.surprise ? 'surprise' : 'question');
+    title.textContent = t(roman ? (course === 'hiragana' ? 'kanaRock' : 'courseRockTitle')
+      : gate?.wall ? 'crackedWall' : gate?.surprise ? 'surprise' : 'question');
     if (roman) {
       icon.classList.add('kana-rock-icon');
-      icon.textContent = roman;
-      icon.lang = 'en';
+      icon.textContent = rockClue(gate);
+      icon.lang = kanjiCourse() ? 'ja' : 'en';
       icon.removeAttribute('aria-hidden');
     } else if (gate?.wall) {
       icon.classList.add('cracked-wall-icon');
@@ -708,7 +724,10 @@ function renderPanel() {
       icon.classList.add('forest-spirit','battle-monster');
       if (gate?.surprise) icon.classList.add('spirit-surprise');
     }
-    note.textContent = feedback ? t(roman ? 'rockRetry' : feedback) : t(roman ? 'rockChoose' : gate?.wall ? 'wallListen' : 'choose');
+    const original = course === 'hiragana';
+    note.textContent = feedback ? t(roman ? (original ? 'rockRetry' : 'courseRetry') : feedback)
+      : t(roman ? (original ? 'rockChoose' : 'courseRock') : gate?.wall ? (original ? 'wallListen' : 'courseWall')
+        : original ? 'choose' : 'courseChoose');
     if (state.attempts >= 2) {
       const hint = document.createElement('strong');
       hint.textContent = ' ' + t('hint') + ' → ' + question().answer;
@@ -735,10 +754,13 @@ function renderPanel() {
     const controls = document.createElement('small');
     controls.className = 'keyboard-hint';
     controls.textContent = t(monster ? 'battleKeys' : 'choiceKeys');
-    if (!roman && !gate?.wall) actions.append(phraseLine(question(), false));
-    if (!roman && !monster) actions.append(button('♫ ' + t('listen'), 'secondary', () => listen()));
-    actions.append(choices, controls,
-      button(t('back'), 'quiet', () => { closePanel(); render(); }));
+    if (kanjiCourse() || (!roman && !gate?.wall)) actions.append(phraseLine(question(), false));
+    if (!roman && !monster) actions.append(button('♫ ' + t('listen'), 'secondary', () => listen(question(), kanjiCourse())));
+    const footer = document.createElement('div');
+    footer.className = 'question-footer';
+    footer.append(button(t('back'), 'quiet', () => { closePanel(); render(); }),
+      button(t('saveExit'), 'quiet', saveAndExit));
+    actions.append(choices, controls, footer);
   } else if (panel === 'answer') {
     title.textContent = t('correct');
     if (!answerUsesPhrase()) {
@@ -753,7 +775,7 @@ function renderPanel() {
       note.textContent = t('openPath');
       actions.append(phraseLine(lastAnswer, true));
     }
-    actions.append(button('♫ ' + t('listen'), 'secondary', () => listen(lastAnswer, answerUsesPhrase())),
+    actions.append(button('♫ ' + t('listen'), 'secondary', () => listen(lastAnswer, answerUsesPhrase() || kanjiCourse())),
       button(t('back'), 'primary', continueGame));
   } else if (panel === 'chest') {
     title.textContent = t('chest');
@@ -805,9 +827,9 @@ function renderPanel() {
     review.className = 'review';
     for (const gate of maze().gates) {
       if (gate.minigame) continue;
-      const item = questions[gate.question];
+      const item = courses[course][gate.question];
       const label = gate.roman ? item.answer : item.prefix + item.answer + (item.suffix ?? '');
-      const replay = button(label + ' ♫', 'secondary', () => listen(item, !gate.roman));
+      const replay = button(label + ' ♫', 'secondary', () => listen(item, !gate.roman || kanjiCourse()));
       replay.lang = 'ja';
       review.append(replay);
     }
@@ -826,6 +848,14 @@ function renderPanel() {
 }
 function render() {
   document.documentElement.lang = locale;
+  document.body.dataset.course = course;
+  $('courses').setAttribute('aria-label', t('course'));
+  for (const option of $('courses').children) {
+    option.textContent = t(option.dataset.course);
+    option.setAttribute('aria-pressed', String(option.dataset.course === course));
+  }
+  $('save-exit').textContent = t('saveExit');
+  $('save-exit').hidden = !state.active || Boolean(state.paused) || state.open;
   $('language').setAttribute('aria-label', t('language'));
   $('language-label').textContent = t('language');
   for (const flag of $('language').querySelectorAll('button')) {
@@ -833,15 +863,15 @@ function render() {
   }
   $('audio-label').textContent = '♫ ' + t('audio');
   for (const channel of ['music','effects','voice']) $(channel + '-label').textContent = t(channel);
-  $('chapter').textContent = t('chapter');
+  $('chapter').textContent = course === 'hiragana' ? t('chapter') : t(course);
   $('title').textContent = t('title');
   scoreDisplay();
-  $('description').textContent = t('description');
+  $('description').textContent = t(course === 'hiragana' ? 'description' : 'courseChoose');
   const {cells, size, gates, chest, terrain, breakables} = maze();
   $('map-title').textContent = t('map') + ' · ' + (state.stage + 1) + ' / ' + stages.length + ' · ' + size + '×' + size;
   $('begin').textContent = t(state.open ? (state.stage === stages.length - 1 ? 'reset' : 'next') : state.active ? 'resume' : 'begin') + '  →';
   $('progress').textContent = '✦  ' + state.opened.length + ' / ' + gates.length + '   ·   ' + t('chest') + ' ' + (state.open ? '1 / 1' : '0 / 1');
-  $('status').textContent = saveError ? t('cannotSave') : state.open ? t('cleared') : feedback ? t(feedback) :
+  $('status').textContent = saveError ? t('cannotSave') : state.paused ? t('savedExit') : state.open ? t('cleared') : feedback ? t(feedback) :
     state.position === chest ? t('treasure') : t(state.active ? 'move' : 'ready');
   const adjacent = directions.map(([, , dy, dx]) => nextCell(state.position, dy, dx));
   const visible = Math.min(9, size);
@@ -856,7 +886,7 @@ function render() {
       if (breakables.includes(index)) {
         const wall = button('', 'wall breakable', () => move(index, true));
         wall.dataset.cell = index;
-        wall.disabled = !state.active || state.open || !adjacent.includes(index);
+        wall.disabled = !state.active || state.paused || state.open || !adjacent.includes(index);
         wall.setAttribute('aria-label', t('crackedWall'));
         return wall;
       }
@@ -872,19 +902,19 @@ function render() {
     }
     const current = state.position === index;
     const tile = button('', 'tile', () => {
-      if (current && index === chest && !state.open) openPanel('chest');
+      if (current && index === chest && !state.open && !state.paused) openPanel('chest');
       else move(index, true);
     });
     const gate = cell === 'G' && !state.opened.includes(index) ? gates.find(entry => entry.cell === index) : null;
     const label = gate?.minigame ? gate.landmark : gate?.roman ? 'kanaRock' : gate && !gate.surprise ? 'gate' : cell === 'C' ? 'chest' : 'empty';
     if (gate?.roman) {
-      tile.textContent = gate.roman;
-      tile.lang = 'en';
+      tile.textContent = rockClue(gate);
+      tile.lang = kanjiCourse() ? 'ja' : 'en';
     }
-    tile.setAttribute('aria-label', current ? t('location') : t(label) + (gate?.roman ? ' · ' + gate.roman : gate?.minigame ? ' · ' + t(gate.minigame) : ''));
+    tile.setAttribute('aria-label', current ? t('location') : t(label === 'kanaRock' && course !== 'hiragana' ? 'courseRockTitle' : label) + (gate?.roman ? ' · ' + rockClue(gate) : gate?.minigame ? ' · ' + t(gate.minigame) : ''));
     tile.dataset.kind = label;
     tile.dataset.cell = index;
-    tile.disabled = !current && (!state.active || !state.taught || state.open || !adjacent.includes(index));
+    tile.disabled = !current && (!state.active || state.paused || !state.taught || state.open || !adjacent.includes(index));
     if (current) tile.setAttribute('aria-current','location');
     if (state.open && label === 'chest') tile.classList.add('treasure-open');
     return tile;
@@ -893,7 +923,7 @@ function render() {
     const target = nextCell(state.position, dy, dx);
     const control = button(glyph, 'direction', () => move(target));
     control.setAttribute('aria-label',t(name));
-    control.disabled = !state.active || !state.taught || state.open || !cells[target] || (cells[target] === '#' && !state.broken.includes(target) && !breakables.includes(target));
+    control.disabled = !state.active || state.paused || !state.taught || state.open || !cells[target] || (cells[target] === '#' && !state.broken.includes(target) && !breakables.includes(target));
     return control;
   }));
   renderPanel();
@@ -903,6 +933,7 @@ const flagIcons = ['🇬🇧','🇻🇳','🇹🇭','🇲🇾','🇮🇩','🇪�
 $('language').replaceChildren(...languages.map(([code, name], index) => {
   const flag = button(flagIcons[index], 'language-flag', () => {
     locale = code;
+    try { localStorage.setItem('kana-dungeon:language', locale); } catch {}
     save();
     render();
   });
@@ -911,10 +942,40 @@ $('language').replaceChildren(...languages.map(([code, name], index) => {
   flag.setAttribute('aria-label', name);
   return flag;
 }));
+$('courses').replaceChildren(...Object.keys(courses).map(id => {
+  const option = button('', 'course-button', () => {
+    if (course === id) return;
+    pauseGameAudio();
+    course = id;
+    state = loadProgress(id);
+    feedback = '';
+    scoreChange = 0;
+    saveError = false;
+    const url = new URL(location.href);
+    url.searchParams.set('course', id);
+    history.replaceState(null, '', url);
+    render();
+  });
+  option.dataset.course = id;
+  return option;
+}));
+function saveAndExit() {
+  state.paused = true;
+  save();
+  if (saveError) state.paused = false;
+  else {
+    if (panel) closePanel();
+    pauseGameAudio();
+  }
+  render();
+  if (!saveError) $('begin').focus({preventScroll:true});
+}
+$('save-exit').onclick = saveAndExit;
 $('begin').onclick = () => {
   startMusic();
   if (state.open) { nextStage(); return; }
   state.active = true;
+  state.paused = false;
   save();
   render();
   if (!state.taught) openPanel('learn');
@@ -932,7 +993,7 @@ for (const channel of ['music','effects','voice']) {
       $('voice').volume = volume(channel) / 100;
       if (!$('voice').volume) $('voice').pause();
     }
-    if (state.active) startMusic();
+    if (state.active && !state.paused) startMusic();
   };
 }
 $('voice').addEventListener('playing', () => duckMusic(true));
@@ -974,7 +1035,7 @@ document.addEventListener('keydown', event => {
     return;
   }
   const direction = directions.find(([name]) => name === keyboard[event.key] || name === keyboard[event.key.toLowerCase()]);
-  if (!direction || !state.active) return;
+  if (!direction || !state.active || state.paused) return;
   event.preventDefault();
   if (!event.repeat) move(nextCell(state.position, direction[2], direction[3]), true);
 });

@@ -45,6 +45,12 @@ export function startMusic() {
   syncMusic();
 }
 
+export function pauseGameAudio() {
+  enabled = false;
+  for (const clip of clips.values()) clip.pause();
+  syncMusic();
+}
+
 export function setBattleMode(active) {
   const next = active ? 'battle' : 'explore';
   if (activeTrack === next) return;
