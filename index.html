@@ -29,6 +29,12 @@
         <p class="chapter" id="chapter"></p>
         <h1 id="title"></h1>
         <p id="description"></p>
+        <div class="score-hud" aria-live="polite">
+          <div class="score-cell"><span id="stage-score-label"></span><strong id="stage-score">0</strong></div>
+          <div class="score-cell"><span id="total-score-label"></span><strong id="total-score">0</strong></div>
+          <output id="score-change"></output>
+        </div>
+        <details class="score-guide"><summary id="score-guide-label"></summary><p id="score-guide"></p></details>
         <div class="progress" id="progress"></div>
         <button id="begin" class="primary" type="button"></button>
       </section>

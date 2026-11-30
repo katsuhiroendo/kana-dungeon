@@ -16,3 +16,9 @@ Python 3 がある環境ではプロジェクト直下で python3 -m http.server
 - モンスター戦BGMはSunoで制作した [The Forest Guardian](https://suno.com/song/233f6b32-c524-43bc-a720-0e3638dc2c32) です。遭遇から正解・退避まで流れます。
 - ゲーム内効果音は効果音ラボの [演出・アニメ](https://soundeffect-lab.info/sound/anime/) の「可愛い足音」「クイズ不正解2」「宝箱を開ける」「大勢で拍手」、[ボタン・システム音](https://soundeffect-lab.info/sound/button/) の「決定ボタンを押す4」、[戦闘](https://soundeffect-lab.info/sound/battle/) の「石が砕ける」を使用しています。一部を短く編集しています。
 - 「おと」から、BGM・効果音・発音の音量を別々に調整できます。
+
+## 得点
+
+モンスター +100、ローマ字の岩 +60、聞き取りで壁を破壊 +80、ミニゲームの勝利 +50、宝箱 +200〜325（面ごとに25点増加）。ひらがなの誤答は −10 点で、その面で獲得した得点を下限とします。ミニゲームの負け・引き分けは減点されません。合計得点は次の面とセーブに引き継がれます。
+
+タイトルと一部の見出しは Reggae One を使用しています。ライセンスは assets/fonts/reggae-one-OFL.txt に同梱しています。

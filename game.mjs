@@ -1,4 +1,5 @@
 import { copy, languages } from './copy.mjs';
+import { addPoints, chestPoints, points } from './scoring.mjs';
 import { neighbor, questions, stages } from './stages.mjs';
 import { duckMusic, effect, setBattleMode, setVolume, startMusic, stopEffect, volume } from './audio.mjs';
 import { makeLadder, resolveRound, symbols } from './minigames.mjs';
@@ -14,7 +15,7 @@ const validLocale = locale => Object.hasOwn(copy, locale);
 const language = navigator.language.split('-')[0];
 const fresh = (stage = 0) => ({
   stage, position:stages[stage].start, active:false, taught:stage !== 0,
-  opened:[], broken:[], open:false, encounter:null, attempts:0, choices:[]
+  stageScore:0, totalScore:0, opened:[], broken:[], open:false, encounter:null, attempts:0, choices:[]
 });
 let state = fresh();
 let locale = validLocale(language) ? language : 'en';
@@ -27,6 +28,8 @@ try {
         && Array.isArray(saved.state.broken) && saved.state.broken.includes(saved.state.position)))
       && Array.isArray(saved.state.opened) && Array.isArray(saved.state.choices)) {
     state = { ...state, ...saved.state };
+    if (!Number.isSafeInteger(state.stageScore) || state.stageScore < 0) state.stageScore = 0;
+    if (!Number.isSafeInteger(state.totalScore) || state.totalScore < state.stageScore) state.totalScore = state.stageScore;
     if (validLocale(saved.locale)) locale = saved.locale;
   } else if (!saved) {
     const old = JSON.parse(localStorage.getItem('kana-dungeon:v1'));
@@ -59,6 +62,7 @@ let panel = '';
 let previousFocus;
 let feedback = '';
 let saveError = false;
+let scoreChange = 0;
 
 function t(key) { return copy[locale][key]; }
 function save() {
@@ -66,6 +70,23 @@ function save() {
     localStorage.setItem(key, JSON.stringify({version:2, locale, state}));
     saveError = false;
   } catch { saveError = true; }
+}
+function score(amount) {
+  const result = addPoints(state.stageScore, state.totalScore, amount);
+  state.stageScore = result.stageScore;
+  state.totalScore = result.totalScore;
+  scoreChange = result.change;
+}
+function scoreDisplay() {
+  const number = new Intl.NumberFormat(locale);
+  for (const [id, key] of [['stage-score','stageScore'],['total-score','totalScore']]) {
+    $(id + '-label').textContent = t(key);
+    $(id).textContent = number.format(state[key]);
+  }
+  $('score-change').textContent = scoreChange ? (scoreChange > 0 ? '+' : '−') + number.format(Math.abs(scoreChange)) : '';
+  $('score-change').dataset.negative = String(scoreChange < 0);
+  $('score-guide-label').textContent = t('scoreRules');
+  $('score-guide').textContent = t('scoreGuide').replace('{chest}', number.format(chestPoints(state.stage)));
 }
 function nextCell(origin, dy, dx) {
   return neighbor(origin, dy, dx, maze().size);
@@ -174,6 +195,7 @@ function move(index, focus = false) {
     return;
   }
   state.position = index;
+  scoreChange = 0;
   startMusic();
   effect('step');
   feedback = '';
@@ -183,6 +205,8 @@ function move(index, focus = false) {
   if (cells[index] === 'C') openPanel('chest');
 }
 function showQuestion(index) {
+  scoreChange = 0;
+  scoreDisplay();
   if (maze().gates.some(gate => gate.cell === index && gate.minigame)) {
     state.encounter = index;
     state.choices = [];
@@ -214,6 +238,8 @@ function choose(char) {
   const item = question();
   if (char !== item.answer) {
     state.attempts++;
+    score(points.miss);
+    scoreDisplay();
     feedback = 'tryAgain';
     effect('retry');
     save();
@@ -225,6 +251,7 @@ function choose(char) {
   lastEncounter = encounter();
   if (lastEncounter?.wall) state.broken.push(state.encounter);
   else state.opened.push(state.encounter);
+  score(lastEncounter?.wall ? points.wall : lastEncounter?.roman ? points.rock : points.monster);
   state.encounter = null;
   state.choices = [];
   state.attempts = 0;
@@ -255,7 +282,10 @@ function continueGame() {
 }
 function nextStage() {
   closePanel();
-  state = { ...fresh((state.stage + 1) % stages.length), active:true };
+  const next = (state.stage + 1) % stages.length;
+  const carry = next === 0 ? 0 : state.totalScore;
+  state = { ...fresh(next), active:true, totalScore:carry };
+  scoreChange = 0;
   feedback = '';
   save();
   render();
@@ -269,6 +299,8 @@ function playRound(game, choice) {
   effect(round.win ? 'correct' : 'retry');
   if (round.win) {
     state.opened.push(state.encounter);
+    score(points.minigame);
+    scoreDisplay();
     save();
   }
   renderPanel();
@@ -491,6 +523,7 @@ function renderPanel() {
       effect('chest');
       effect('applause');
       state.open = true;
+      score(chestPoints(state.stage));
       save();
       render();
       openPanel('result');
@@ -499,6 +532,17 @@ function renderPanel() {
     title.textContent = t('cleared');
     icon.classList.add('treasure-icon','treasure-open');
     note.textContent = t('collection');
+    const clearScores = document.createElement('div');
+    clearScores.className = 'clear-scores';
+    const number = new Intl.NumberFormat(locale);
+    for (const stat of ['stageScore','totalScore']) {
+      const statLine = document.createElement('span');
+      const amount = document.createElement('strong');
+      amount.textContent = number.format(state[stat]);
+      statLine.append(t(stat), amount);
+      clearScores.append(statLine);
+    }
+    actions.append(clearScores);
     const review = document.createElement('div');
     review.className = 'review';
     for (const gate of maze().gates) {
@@ -512,6 +556,13 @@ function renderPanel() {
     actions.append(review, button(t(state.stage === stages.length - 1 ? 'reset' : 'next'), 'primary', nextStage),
       button(t('back'), 'quiet', () => { closePanel(); render(); $('begin').focus(); }));
   }
+  if (scoreChange && ['question','answer','minigame','result'].includes(panel)) {
+    const delta = document.createElement('output');
+    delta.className = 'event-score';
+    delta.dataset.negative = String(scoreChange < 0);
+    delta.textContent = $('score-change').textContent;
+    actions.append(delta);
+  }
   $('event-content').replaceChildren(icon, title, note, actions);
   if (panel === 'result') $('event-content').append(chestCelebration());
 }
@@ -522,6 +573,7 @@ function render() {
   for (const channel of ['music','effects','voice']) $(channel + '-label').textContent = t(channel);
   $('chapter').textContent = t('chapter');
   $('title').textContent = t('title');
+  scoreDisplay();
   $('description').textContent = t('description');
   const {cells, size, gates, chest, terrain, breakables} = maze();
   $('map-title').textContent = t('map') + ' · ' + (state.stage + 1) + ' / ' + stages.length + ' · ' + size + '×' + size;
