@@ -1,5 +1,6 @@
 import { copy, languages } from './copy.mjs';
 import { neighbor, questions, stages } from './stages.mjs';
+import { duckMusic, effect, setBattleMode, setVolume, startMusic, volume } from './audio.mjs';
 import { makeLadder, resolveRound, symbols } from './minigames.mjs';
 
 const $ = id => document.getElementById(id);
@@ -82,22 +83,30 @@ function button(label, className, action) {
 }
 function listen(item = question(), phrase = false) {
   const voice = $('voice');
+  startMusic();
   const request = ++audioRequest;
+  voice.volume = volume('voice') / 100;
   const source = 'assets/' + item.audio + (phrase ? '-phrase' : '-kana') + '.mp3';
   voice.pause();
   if (voice.getAttribute('src') !== source) voice.src = source;
   else voice.currentTime = 0;
-  void voice.play().catch(() => {
-    if (request === audioRequest && panel === 'question' && !phrase) {
+  const showAudioHint = () => {
+    if (request !== audioRequest) return;
+    duckMusic(false);
+    if (panel === 'question' && !phrase) {
       state.attempts = Math.max(2, state.attempts);
       save();
       renderPanel();
       focusChoice(selectedChoice);
     }
-  });
+  };
+  if (voice.volume === 0) showAudioHint();
+  else void voice.play().catch(showAudioHint);
 }
 function openPanel(name) {
   panel = name;
+  const gate = encounter();
+  setBattleMode(name === 'question' && Boolean(gate && !gate.wall && !gate.roman));
   if (!$('event').open) {
     previousFocus = document.activeElement;
     renderPanel();
@@ -112,6 +121,8 @@ function closePanel() {
   clearTimeout(retryTimer);
   ++audioRequest;
   $('voice').pause();
+  duckMusic(false);
+  setBattleMode(false);
   panel = '';
   $('event').close();
   if (previousFocus?.isConnected) previousFocus.focus();
@@ -162,6 +173,8 @@ function move(index, focus = false) {
     return;
   }
   state.position = index;
+  startMusic();
+  effect('step');
   feedback = '';
   save();
   render();
@@ -201,6 +214,7 @@ function choose(char) {
   if (char !== item.answer) {
     state.attempts++;
     feedback = 'tryAgain';
+    effect('retry');
     save();
     renderPanel();
     focusChoice(selectedChoice);
@@ -214,6 +228,7 @@ function choose(char) {
   state.choices = [];
   state.attempts = 0;
   lastAnswer = item;
+  effect(answerUsesPhrase() ? 'correct' : 'break');
   save();
   openPanel('answer');
   render();
@@ -249,6 +264,8 @@ function nextStage() {
 function playRound(game, choice) {
   if (round) return;
   round = {choice, ...resolveRound(game, choice, Math.random, ladderBoard)};
+  startMusic();
+  effect(round.win ? 'correct' : 'retry');
   if (round.win) {
     state.opened.push(state.encounter);
     save();
@@ -453,6 +470,7 @@ function renderPanel() {
     title.textContent = t('chest');
     icon.classList.add('treasure-icon');
     actions.append(button(t('treasure'), 'primary', () => {
+      effect('chest');
       state.open = true;
       save();
       render();
@@ -480,6 +498,8 @@ function renderPanel() {
 function render() {
   document.documentElement.lang = locale;
   $('language').value = locale;
+  $('audio-label').textContent = '♫ ' + t('audio');
+  for (const channel of ['music','effects','voice']) $(channel + '-label').textContent = t(channel);
   $('chapter').textContent = t('chapter');
   $('title').textContent = t('title');
   $('description').textContent = t('description');
@@ -548,6 +568,7 @@ function render() {
 $('language').replaceChildren(...languages.map(([code, name]) => new Option(name, code)));
 $('language').onchange = ({target}) => { locale = target.value; save(); render(); };
 $('begin').onclick = () => {
+  startMusic();
   if (state.open) { nextStage(); return; }
   state.active = true;
   save();
@@ -558,6 +579,29 @@ $('begin').onclick = () => {
     showQuestion(state.encounter);
   } else focusCell(state.position);
 };
+for (const channel of ['music','effects','voice']) {
+  const slider = $(channel + '-volume');
+  slider.value = volume(channel);
+  slider.oninput = () => {
+    setVolume(channel, Number(slider.value));
+    if (channel === 'voice') {
+      $('voice').volume = volume(channel) / 100;
+      if (!$('voice').volume) $('voice').pause();
+    }
+    if (state.active) startMusic();
+  };
+}
+$('voice').addEventListener('playing', () => duckMusic(true));
+for (const event of ['pause','ended','error']) {
+  $('voice').addEventListener(event, () => duckMusic(false));
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    ++audioRequest;
+    $('voice').pause();
+    duckMusic(false);
+  }
+});
 $('event').addEventListener('cancel', event => { event.preventDefault(); closePanel(); render(); });
 document.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.target.tagName === 'SELECT') return;

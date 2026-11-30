@@ -224,3 +224,25 @@ dialog p {margin:6px 0 14px;color:#d3dcc5;}
 }
 .river-stones .choice.safe-stone {border-color:#fff0ac;box-shadow:0 0 12px #ffeb8bb0;}
 .river-stones .choice.sinking-stone {opacity:.53;transform:translateY(4px);}
+.header-controls {display:flex;align-items:center;gap:5px;}
+#audio-settings {position:relative;z-index:5;}
+#audio-settings summary {
+  cursor:pointer;min-height:44px;display:grid;place-items:center;padding:5px 8px;
+  font-size:.8rem;font-weight:800;border:1px solid #d5bf7966;border-radius:9px;background:#1a372e;
+  white-space:nowrap;
+}
+#audio-settings summary:focus-visible {outline:2px solid #ffe7a4;outline-offset:2px;}
+.audio-panel {
+  position:absolute;top:calc(100% + 6px);right:0;width:min(240px,75vw);
+  display:grid;gap:5px;padding:10px;border:1px solid #a58e58;border-radius:12px;background:#1a372e;
+}
+.audio-panel label {display:grid;grid-template-columns:1fr minmax(74px,1fr);gap:6px;align-items:center;font-size:.8rem;}
+.audio-panel input {width:100%;min-height:32px;accent-color:var(--gold);}
+@media(max-width:420px) {
+  .brand {font-size:.62rem;gap:4px;letter-spacing:.08em;}
+  .language {padding-inline:0;gap:1px;}
+  .language select {max-width:33vw;}
+  header {position:relative;}
+  #audio-settings {position:static;}
+  .audio-panel {right:0;}
+}

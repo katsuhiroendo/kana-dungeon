@@ -9,3 +9,10 @@ Python 3 がある環境ではプロジェクト直下で python3 -m http.server
 2面目以降の金枠の山・村では、ルーレット・くじ引き・じゃんけん・あみだくじが登場します。3面目と5面目の川では3つの飛び石から渡れる石を選びます。勝つと通過でき、負けると短く結果を表示したあと、自動で選択に戻ります。正解や勝利のあと、スペースキーで迷路に戻れます。開発仕様は [doc/design-spec.md](doc/design-spec.md) を参照してください。
 
 素材の記録。森の背景はOpenAIの画像生成で作成しました。主人公、モンスター、森のマスと宝箱も画像生成で制作しました。発音はAivisSpeechで単音と完成したことばを仮収録しています。教材として公開する前に、日本語話者が音質と読みを確認します。
+
+## 音の素材
+
+- 探索BGMはSunoで制作した [Lantern Trail — Kana Dungeon](https://suno.com/song/ac28ab87-708d-443c-aa36-2be4fb9e72b3) です。
+- モンスター戦BGMはSunoで制作した [The Forest Guardian](https://suno.com/song/233f6b32-c524-43bc-a720-0e3638dc2c32) です。遭遇から正解・退避まで流れます。
+- ゲーム内効果音は効果音ラボの [演出・アニメ](https://soundeffect-lab.info/sound/anime/) の「可愛い足音」「クイズ不正解2」「宝箱を開ける」、[ボタン・システム音](https://soundeffect-lab.info/sound/button/) の「決定ボタンを押す4」、[戦闘](https://soundeffect-lab.info/sound/battle/) の「石が砕ける」を使用しています。一部を短く編集しています。
+- 「おと」から、BGM・効果音・発音の音量を別々に調整できます。

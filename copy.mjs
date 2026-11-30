@@ -84,3 +84,17 @@ languages.forEach(([code], index) => {
   const [riverCrossing,riverCrossingHelp] = riverCopy[index];
   Object.assign(copy[code], {riverCrossing,riverCrossingHelp});
 });
+
+const audioCopy = [
+  ['Sound','Music','Effects','Pronunciation'],
+  ['Âm thanh','Nhạc nền','Hiệu ứng','Phát âm'],
+  ['เสียง','เพลงพื้นหลัง','เอฟเฟกต์เสียง','การออกเสียง'],
+  ['Bunyi','Muzik','Kesan bunyi','Sebutan'],
+  ['Suara','Musik','Efek suara','Pelafalan'],
+  ['Sonido','Música','Efectos','Pronunciación'],
+  ['おと','BGM','こうかおん','はつおん']
+];
+languages.forEach(([code], index) => {
+  const [audio,music,effects,voice] = audioCopy[index];
+  Object.assign(copy[code], {audio,music,effects,voice});
+});
