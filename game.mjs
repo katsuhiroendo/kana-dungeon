@@ -116,7 +116,7 @@ function listen(item = question(), phrase = false) {
   const showAudioHint = () => {
     if (request !== audioRequest) return;
     duckMusic(false);
-    if (panel === 'question' && !phrase) {
+    if (panel === 'question') {
       state.attempts = Math.max(2, state.attempts);
       save();
       renderPanel();
@@ -276,7 +276,7 @@ function showQuestion(index) {
   feedback = '';
   openPanel('question');
   focusChoice(0);
-  if (!encounter()?.roman) listen();
+  if (!encounter()?.roman) listen(question(), isMonster());
 }
 function answerUsesPhrase() {
   return !lastEncounter?.roman && !lastEncounter?.wall;
