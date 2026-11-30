@@ -342,17 +342,18 @@ function nextStage() {
   else focusCell(state.position);
 }
 const ladderTraceMs = 1400;
+const rouletteSpinMs = 1400;
 function playRound(game, choice) {
   if (round) return;
   round = {choice, ...resolveRound(game, choice, Math.random, ladderBoard)};
   startMusic();
-  if (game === 'ladder' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (['ladder','roulette'].includes(game) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     round.tracing = true;
     renderPanel();
     retryTimer = setTimeout(() => {
       round.tracing = false;
       revealRound(game);
-    }, ladderTraceMs);
+    }, game === 'roulette' ? rouletteSpinMs : ladderTraceMs);
   } else revealRound(game);
 }
 function revealRound(game) {
@@ -472,23 +473,33 @@ function renderMinigame(title, icon, note, actions) {
     wheel.setAttribute('aria-hidden','true');
     const disk = document.createElement('div');
     disk.className = 'roulette-disk';
-    symbols.forEach(symbol => {
+    symbols.forEach((symbol, index) => {
       const mark = document.createElement('span');
       mark.textContent = symbol;
+      if (round && !round.tracing && round.prize === index) mark.dataset.prize = 'true';
       disk.append(mark);
     });
     if (round) {
-      disk.classList.add('spinning');
+      if (round.tracing) {
+        disk.classList.add('spinning');
+        disk.style.setProperty('--spin-time', rouletteSpinMs + 'ms');
+      } else {
+        wheel.dataset.outcome = round.win ? 'win' : 'lose';
+      }
       disk.style.setProperty('--turn', (1080 - round.prize * 120) + 'deg');
     }
+    const table = document.createElement('div');
+    table.className = 'roulette-table';
     wheel.append(disk);
-    actions.append(wheel);
+    table.append(wheel);
+    actions.append(table);
   }
   const choices = document.createElement('div');
   choices.className = 'choices minigame-choices';
   const river = game === 'riverCrossing';
   if (river) choices.classList.add('river-stones');
   if (game === 'draw') choices.classList.add('lottery-tickets');
+  if (game === 'roulette') choices.classList.add('roulette-bets');
   const names = game === 'roulette' ? symbols : game === 'rps' ? hands : ['1','2','3'];
   names.forEach((name,index) => {
     const option = button(name,'choice',() => playRound(game,index));
@@ -529,13 +540,15 @@ function renderMinigame(title, icon, note, actions) {
   if (game === 'ladder') actions.append(ladderView(round));
   if (round?.tracing) return;
   if (round) {
-    const result = document.createElement('p');
-    result.className = 'minigame-result';
-    const detail = game === 'roulette' ? symbols[round.choice] + ' → ' + symbols[round.prize]
-      : game === 'ladder' ? (round.choice + 1) + ' → ' + (round.destination + 1) + ' / ★ ' + (round.prize + 1)
-      : '★ ' + (round.prize + 1);
-    result.textContent = t('gameResult') + ' · ' + detail;
-    if (game !== 'draw' && game !== 'rps') actions.append(result);
+    if (!['draw','rps','roulette'].includes(game)) {
+      const result = document.createElement('p');
+      result.className = 'minigame-result';
+      const detail = game === 'ladder'
+        ? (round.choice + 1) + ' → ' + (round.destination + 1) + ' / ★ ' + (round.prize + 1)
+        : '★ ' + (round.prize + 1);
+      result.textContent = t('gameResult') + ' · ' + detail;
+      actions.append(result);
+    }
     if (round.win) actions.append(button(t('back'), 'primary', () => {
       state.encounter = null;
       save();

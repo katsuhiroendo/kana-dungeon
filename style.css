@@ -188,22 +188,56 @@ dialog p {margin:6px 0 14px;color:#d3dcc5;}
 .minigame-choices .choice::before {content:none;}
 .minigame-choices .round-pick {border:2px solid #ffe49b;}
 .minigame-result {margin:0;color:#ffe49b;font-weight:800;}
-.roulette {position:relative;width:106px;aspect-ratio:1;margin:8px auto 4px;}
+.roulette-table {
+  display:grid;place-items:center;width:100%;padding:12px 0 9px;border:1px solid #98632f;
+  border-radius:36% 36% 12px 12px;
+  background:radial-gradient(ellipse at center,#39795b,#154b3a 48%,#102922 80%);
+  box-shadow:inset 0 0 0 3px #eec67f24,inset 0 0 23px #071912;
+}
+.roulette {
+  position:relative;isolation:isolate;width:clamp(114px,43vw,178px);aspect-ratio:1;display:grid;place-items:center;
+  border-radius:50%;border:2px solid #ffdd8a;
+  background:repeating-conic-gradient(#fff3a8 0 4deg,#ba752d 5deg 7deg,#442319 8deg 18deg);
+  box-shadow:0 0 0 3px #512c19,0 0 17px #f3aa395e,0 6px 9px #071911;
+}
 .roulette::after {
-  content:"";position:absolute;inset:-7px 43% auto;height:18px;z-index:1;
-  background:#fff6cb;clip-path:polygon(0 0,100% 0,50% 100%);
+  content:"";position:absolute;top:-8px;left:50%;translate:-50%;
+  width:26px;height:28px;z-index:2;
+  background:linear-gradient(110deg,#fff8bd,#e9a332 62%,#a9551f);
+  clip-path:polygon(0 0,100% 0,50% 100%);
+}
+.roulette[data-outcome=win] {
+  box-shadow:0 0 0 3px #78441c,0 0 23px #ffd468cd,0 6px 9px #071911;
 }
 .roulette-disk {
-  --turn:0deg;position:relative;width:100%;height:100%;border-radius:50%;
-  border:4px solid #ffdfa1;background:conic-gradient(from -60deg,#983d34 0 120deg,#356451 120deg 240deg,#53477a 240deg);
-  color:#fff4c7;transform:rotate(var(--turn));box-shadow:0 0 14px #f5cd6850;
+  --turn:0deg;position:relative;width:89%;aspect-ratio:1;border-radius:50%;
+  border:3px double #ffd57a;
+  background:
+    radial-gradient(circle,#ffe4a3 0 4%,#f2a834 5% 10%,#8b411f 11% 14%,transparent 15%),
+    conic-gradient(from -60deg,#f9d084 0deg 2deg,#a42131 3deg 119deg,#f9d084 120deg 122deg,#242438 123deg 239deg,#f9d084 240deg 242deg,#126245 243deg 359deg);
+  color:#fff4c7;transform:rotate(var(--turn));box-shadow:inset 0 0 16px #160e12,0 0 0 2px #512916;
 }
-.roulette-disk span {position:absolute;transform:translate(-50%,-50%);}
-.roulette-disk span:nth-child(1) {left:50%;top:23%;}
-.roulette-disk span:nth-child(2) {left:73%;top:64%;}
-.roulette-disk span:nth-child(3) {left:27%;top:64%;}
+.roulette-disk span {
+  position:absolute;translate:-50% -50%;display:grid;place-items:center;
+  width:1.6em;aspect-ratio:1;border-radius:50%;font-size:clamp(1rem,5vw,1.55rem);
+  text-shadow:0 2px 2px #251314;
+}
+.roulette-disk span:nth-child(1) {left:50%;top:22%;}
+.roulette-disk span:nth-child(2) {left:74%;top:64%;}
+.roulette-disk span:nth-child(3) {left:26%;top:64%;}
+.roulette-disk [data-prize] {
+  transform:rotate(calc(-1 * var(--turn)));background:#fff0a3;color:#421c14;text-shadow:none;
+  box-shadow:0 0 0 2px #ffc756,0 0 15px #ffbf43;
+}
+.roulette-bets .choice {
+  border-color:#c79755;border-radius:8px;background:linear-gradient(160deg,#a23739,#631e28);
+  box-shadow:inset 0 0 0 2px #f1c86e3b;
+}
+.roulette-bets .choice:nth-child(2) {background:linear-gradient(160deg,#414155,#1f202e);}
+.roulette-bets .choice:nth-child(3) {background:linear-gradient(160deg,#287555,#154433);}
+.roulette-bets .round-pick {border-color:#ffe198;box-shadow:0 0 14px #ffb85299;}
 @media(prefers-reduced-motion:no-preference) {
-  .roulette-disk.spinning {animation:wheel-spin .7s cubic-bezier(.15,.65,.28,1) both;}
+  .roulette-disk.spinning {animation:wheel-spin var(--spin-time) cubic-bezier(.12,.63,.24,1) both;}
   @keyframes wheel-spin {from {transform:rotate(0);}}
 }
 .ladder {position:relative;}
