@@ -855,13 +855,16 @@ function renderPanel() {
     const reward = document.createElement('div');
     reward.className = 'minigame-score-pop';
     reward.dataset.negative = String(scoreChange < 0);
-    const mark = document.createElement('span');
-    mark.className = 'minigame-score-mark';
-    mark.textContent = scoreChange > 0 ? '✦' : '✕';
-    mark.setAttribute('aria-hidden', 'true');
+    if (scoreChange > 0) {
+      const mark = document.createElement('span');
+      mark.className = 'minigame-score-mark';
+      mark.textContent = '✦';
+      mark.setAttribute('aria-hidden', 'true');
+      reward.append(mark);
+    }
     const amount = document.createElement('output');
     amount.textContent = $('score-change').textContent;
-    reward.append(mark, amount);
+    reward.append(amount);
     $('event-content').append(reward);
   }
   if (panel === 'result') celebrateChest($('event-content'), icon);
