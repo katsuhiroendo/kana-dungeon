@@ -2,9 +2,17 @@ export const points = Object.freeze({
   monster: 100,
   rock: 60,
   wall: 80,
-  minigame: 50,
   miss: -10
 });
+
+export const minigameRange = Object.freeze([30, 70]);
+const minigameStep = 10;
+
+export function minigamePoints(random = Math.random) {
+  const [minimum, maximum] = minigameRange;
+  const choices = (maximum - minimum) / minigameStep + 1;
+  return minimum + Math.floor(random() * choices) * minigameStep;
+}
 
 const chestStep = 25;
 

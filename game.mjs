@@ -1,5 +1,5 @@
-import { copy, languages } from './copy.mjs?v=minigame-score';
-import { addPoints, chestPoints, chestRange, points } from './scoring.mjs';
+import { copy, languages } from './copy.mjs?v=minigame-reward';
+import { addPoints, chestPoints, chestRange, minigamePoints, minigameRange, points } from './scoring.mjs?v=minigame-reward';
 import { neighbor, stages } from './stages.mjs?v=questions';
 import { courseQuestion, courses } from './courses.mjs?v=kanji-review';
 import { duckMusic, effect, pauseGameAudio, setBattleMode, setCinematicMode, setVolume, startMusic, stopEffect, volume } from './audio.mjs?v=courses';
@@ -103,7 +103,8 @@ function scoreDisplay() {
   $('score-change').textContent = scoreChange ? (scoreChange > 0 ? '+' : '−') + number.format(Math.abs(scoreChange)) : '';
   $('score-change').dataset.negative = String(scoreChange < 0);
   $('score-guide-label').textContent = t('scoreRules');
-  $('score-guide').textContent = t('scoreGuide').replace('{chest}', number.formatRange(...chestRange(state.stage)));
+  $('score-guide').textContent = t('scoreGuide').replace('{chest}', number.formatRange(...chestRange(state.stage)))
+    .replace('{minigame}', number.formatRange(...minigameRange));
 }
 function nextCell(origin, dy, dx) {
   return neighbor(origin, dy, dx, maze().size);
@@ -383,7 +384,7 @@ function revealRound(game) {
   effect(round.win ? 'correct' : 'retry');
   if (round.win) {
     state.opened.push(state.encounter);
-    score(points.minigame);
+    score(minigamePoints());
     save();
   }
   scoreDisplay();
@@ -842,7 +843,7 @@ function renderPanel() {
     actions.append(review, button(t(state.stage === stages.length - 1 ? 'reset' : 'next'), 'primary', nextStage),
       button(t('back'), 'quiet', () => { closePanel(); render(); $('begin').focus(); }));
   }
-  if ((panel === 'question' && isMonster()) || (scoreChange && ['question','answer','minigame'].includes(panel) && !(panel === 'minigame' && round?.tracing))) {
+  if ((panel === 'question' && isMonster()) || (scoreChange && ['question','answer'].includes(panel))) {
     const delta = document.createElement('output');
     delta.className = 'event-score';
     delta.dataset.negative = String(scoreChange < 0);
@@ -850,6 +851,19 @@ function renderPanel() {
     actions.append(delta);
   }
   $('event-content').replaceChildren(icon, title, note, actions);
+  if (panel === 'minigame' && round && !round.tracing && scoreChange) {
+    const reward = document.createElement('div');
+    reward.className = 'minigame-score-pop';
+    reward.dataset.negative = String(scoreChange < 0);
+    const mark = document.createElement('span');
+    mark.className = 'minigame-score-mark';
+    mark.textContent = scoreChange > 0 ? '✦' : '✕';
+    mark.setAttribute('aria-hidden', 'true');
+    const amount = document.createElement('output');
+    amount.textContent = $('score-change').textContent;
+    reward.append(mark, amount);
+    $('event-content').append(reward);
+  }
   if (panel === 'result') celebrateChest($('event-content'), icon);
 }
 function render() {
