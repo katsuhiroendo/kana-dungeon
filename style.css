@@ -581,3 +581,29 @@ html:has(#event.battle-dialog[open]) {overflow:hidden;}
     100% {opacity:1;}
   }
 }
+
+.rps-reveal {
+  display:grid;justify-items:center;gap:6px;margin:8px auto 12px;
+  padding:8px 12px;border-block:1px solid #a47749;
+  background:linear-gradient(90deg,transparent,#70403788,transparent);
+  color:#ffdbc2;
+}
+.rps-reveal[data-outcome=win] {
+  background:linear-gradient(90deg,transparent,#87703688,transparent);
+  color:#ffe6a0;
+}
+.rps-matchup {display:flex;align-items:center;justify-content:center;gap:14px;}
+.rps-hand {
+  display:grid;place-items:center;width:54px;aspect-ratio:1;border:1px solid #ca9661;
+  border-radius:12px 4px;background:#203b32;font-size:1.9rem;
+}
+.rps-versus {color:#ffc774;font:1.1rem/1 var(--game-display);}
+@media(prefers-reduced-motion:no-preference) {
+  .rps-hand {animation:rps-reveal .36s cubic-bezier(.18,.85,.35,1.3) both;}
+  .rps-hand:last-child {animation-delay:.09s;}
+  .rps-reveal strong {animation:rps-reveal .3s .2s ease-out both;}
+  @keyframes rps-reveal {
+    from {opacity:0;transform:scale(.65);}
+    to {opacity:1;transform:scale(1);}
+  }
+}

@@ -391,6 +391,30 @@ function renderMinigame(title, icon, note, actions) {
   icon.classList.add('minigame-icon');
   icon.dataset.landmark = landmark;
   note.textContent = t(!round ? game + 'Help' : round.win ? 'gameWin' : round.tie ? 'gameTie' : 'gameLose');
+  if (game === 'rps' && round) {
+    const verdict = note.textContent;
+    note.classList.add('rps-reveal');
+    note.dataset.outcome = round.win ? 'win' : round.tie ? 'tie' : 'lose';
+    const matchup = document.createElement('span');
+    matchup.className = 'rps-matchup';
+    for (const index of [round.choice, round.opponent]) {
+      if (matchup.childElementCount) {
+        const versus = document.createElement('span');
+        versus.className = 'rps-versus';
+        versus.textContent = 'VS';
+        matchup.append(versus);
+      }
+      const hand = document.createElement('span');
+      hand.className = 'rps-hand';
+      hand.textContent = hands[index];
+      hand.setAttribute('role', 'img');
+      hand.setAttribute('aria-label', t(handKeys[index]));
+      matchup.append(hand);
+    }
+    const result = document.createElement('strong');
+    result.textContent = verdict;
+    note.replaceChildren(matchup, result);
+  }
   if (game === 'roulette') {
     const wheel = document.createElement('div');
     wheel.className = 'roulette';
@@ -456,12 +480,11 @@ function renderMinigame(title, icon, note, actions) {
   if (round) {
     const result = document.createElement('p');
     result.className = 'minigame-result';
-    const detail = game === 'rps' ? hands[round.choice] + ' × ' + hands[round.opponent]
-      : game === 'roulette' ? symbols[round.choice] + ' → ' + symbols[round.prize]
+    const detail = game === 'roulette' ? symbols[round.choice] + ' → ' + symbols[round.prize]
       : game === 'ladder' ? (round.choice + 1) + ' → ' + (round.destination + 1) + ' / ★ ' + (round.prize + 1)
       : '★ ' + (round.prize + 1);
     result.textContent = t('gameResult') + ' · ' + detail;
-    if (game !== 'draw') actions.append(result);
+    if (game !== 'draw' && game !== 'rps') actions.append(result);
     if (round.win) actions.append(button(t('back'), 'primary', () => {
       state.encounter = null;
       save();
