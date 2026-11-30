@@ -2,7 +2,7 @@ import { copy, languages } from './copy.mjs';
 import { addPoints, chestPoints, points } from './scoring.mjs';
 import { neighbor, questions, stages } from './stages.mjs';
 import { duckMusic, effect, setBattleMode, setVolume, startMusic, stopEffect, volume } from './audio.mjs';
-import { makeLadder, resolveRound, symbols } from './minigames.mjs';
+import { ladderDestination, makeLadder, resolveRound, symbols } from './minigames.mjs';
 
 const $ = id => document.getElementById(id);
 const key = 'kana-dungeon:v2';
@@ -341,10 +341,21 @@ function nextStage() {
   if (!state.taught) openPanel('learn');
   else focusCell(state.position);
 }
+const ladderTraceMs = 1400;
 function playRound(game, choice) {
   if (round) return;
   round = {choice, ...resolveRound(game, choice, Math.random, ladderBoard)};
   startMusic();
+  if (game === 'ladder' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    round.tracing = true;
+    renderPanel();
+    retryTimer = setTimeout(() => {
+      round.tracing = false;
+      revealRound(game);
+    }, ladderTraceMs);
+  } else revealRound(game);
+}
+function revealRound(game) {
   effect(round.win ? 'correct' : 'retry');
   if (round.win) {
     state.opened.push(state.encounter);
@@ -360,7 +371,7 @@ function playRound(game, choice) {
       ladderBoard = makeLadder();
       renderPanel();
       focusChoice(0);
-    }, 1450);
+    }, game === 'ladder' ? 2600 : 1450);
   }
 }
 function ladderView(result) {
@@ -373,16 +384,56 @@ function ladderView(result) {
     rail.style.left = (15 + column * 35) + '%';
     ladder.append(rail);
   }
+  const route = [];
   let column = result?.choice;
+  let lastY = 3;
+  const x = index => 15 + index * 35;
   for (const [row, left] of ladderBoard.entries()) {
+    const y = 20 + row * 19;
     const bridge = document.createElement('span');
-    const crossed = column === left || column === left + 1;
-    bridge.className = crossed ? 'ladder-bridge crossed' : 'ladder-bridge';
-    bridge.style.left = (15 + left * 35) + '%';
-    bridge.style.top = (20 + row * 19) + '%';
+    bridge.className = 'ladder-bridge';
+    bridge.style.left = x(left) + '%';
+    bridge.style.top = y + '%';
     ladder.append(bridge);
-    if (crossed) column = column === left ? left + 1 : left;
+    if (!result) continue;
+    const next = ladderDestination([left], column);
+    if (next === column) continue;
+    route.push([x(column), lastY, x(column), y], [x(column), y, x(next), y]);
+    column = next;
+    lastY = y;
   }
+  if (result) route.push([x(column), lastY, x(column), 97]);
+  route.forEach(([x1, y1, x2, y2], index) => {
+    const line = document.createElement('span');
+    line.className = 'ladder-trace';
+    line.style.left = Math.min(x1, x2) + '%';
+    line.style.top = y1 + '%';
+    line.style.width = x1 === x2 ? '4px' : Math.abs(x2 - x1) + '%';
+    line.style.height = y1 === y2 ? '4px' : (y2 - y1) + '%';
+    if (result.tracing) {
+      const duration = ladderTraceMs / route.length;
+      line.animate(
+        [{transform: x1 === x2 ? 'scaleY(0)' : 'scaleX(0)'}, {transform:'scale(1)'}],
+        {duration, delay:index * duration, fill:'both'},
+      );
+      line.style.transformOrigin = x1 > x2 ? 'right top' : 'left top';
+    }
+    ladder.append(line);
+  });
+  const goals = document.createElement('div');
+  goals.className = 'ladder-goals';
+  for (let index = 0; index < 3; index++) {
+    const goal = document.createElement('span');
+    goal.style.left = x(index) + '%';
+    const revealed = result && !result.tracing;
+    goal.textContent = (index + 1) + ' ' + (revealed ? (index === result.prize ? '★' : '×') : '?');
+    if (revealed) {
+      if (index === result.destination) goal.dataset.arrived = 'true';
+      if (index === result.prize) goal.dataset.prize = 'true';
+    }
+    goals.append(goal);
+  }
+  ladder.append(goals);
   return ladder;
 }
 function renderMinigame(title, icon, note, actions) {
@@ -390,7 +441,7 @@ function renderMinigame(title, icon, note, actions) {
   title.textContent = t(game);
   icon.classList.add('minigame-icon');
   icon.dataset.landmark = landmark;
-  note.textContent = t(!round ? game + 'Help' : round.win ? 'gameWin' : round.tie ? 'gameTie' : 'gameLose');
+  note.textContent = t(!round || round.tracing ? game + 'Help' : round.win ? 'gameWin' : round.tie ? 'gameTie' : 'gameLose');
   if (game === 'rps' && round) {
     const verdict = note.textContent;
     note.classList.add('rps-reveal');
@@ -432,8 +483,6 @@ function renderMinigame(title, icon, note, actions) {
     }
     wheel.append(disk);
     actions.append(wheel);
-  } else if (game === 'ladder') {
-    actions.append(ladderView(round));
   }
   const choices = document.createElement('div');
   choices.className = 'choices minigame-choices';
@@ -469,14 +518,16 @@ function renderMinigame(title, icon, note, actions) {
       paper.append(label, fold);
       option.replaceChildren(paper);
     }
-    if (round && game === 'ladder') option.textContent = index === round.prize ? '★' : String(index + 1);
     if (round && river) {
       if (index === round.prize) option.classList.add('safe-stone');
       else if (index === round.choice) option.classList.add('broken-stone');
     }
     choices.append(option);
   });
+  if (game === 'ladder') choices.classList.add('ladder-entrances');
   actions.append(choices);
+  if (game === 'ladder') actions.append(ladderView(round));
+  if (round?.tracing) return;
   if (round) {
     const result = document.createElement('p');
     result.className = 'minigame-result';
