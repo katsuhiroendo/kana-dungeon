@@ -186,7 +186,7 @@ function focusChoice(index) {
   selectedChoice = index;
   $('event-content').querySelectorAll('.choice').forEach((choice, i) => {
     choice.dataset.selected = String(i === selectedChoice);
-    if (i === selectedChoice) choice.focus();
+    if (i === selectedChoice) choice.focus({preventScroll:true});
   });
 }
 function moveDialogFocus(dy, dx) {
@@ -594,7 +594,7 @@ function renderPanel() {
     actions.append(review, button(t(state.stage === stages.length - 1 ? 'reset' : 'next'), 'primary', nextStage),
       button(t('back'), 'quiet', () => { closePanel(); render(); $('begin').focus(); }));
   }
-  if (scoreChange && ['question','answer','minigame','result'].includes(panel)) {
+  if ((panel === 'question' && isMonster()) || (scoreChange && ['question','answer','minigame','result'].includes(panel))) {
     const delta = document.createElement('output');
     delta.className = 'event-score';
     delta.dataset.negative = String(scoreChange < 0);
