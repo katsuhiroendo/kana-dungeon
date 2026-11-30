@@ -78,7 +78,7 @@ const riverCopy = [
   ['Menyeberangi sungai','Pilih batu pijakan. Hanya satu batu cukup kukuh.'],
   ['Menyeberangi sungai','Pilih batu pijakan. Hanya satu yang cukup kokoh.'],
   ['Cruce del río','Elige una piedra para cruzar. Solo una aguantará tu peso.'],
-  ['かわの とびいし','いしを ひとつ えらぼう。しずまない いしは ひとつだけ。']
+  ['かわの とびいし','いしを ひとつ えらぼう。']
 ];
 languages.forEach(([code], index) => {
   const [riverCrossing,riverCrossingHelp] = riverCopy[index];

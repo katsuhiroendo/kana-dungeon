@@ -448,7 +448,7 @@ function renderMinigame(title, icon, note, actions) {
     if (round && game === 'ladder') option.textContent = index === round.prize ? '★' : String(index + 1);
     if (round && river) {
       if (index === round.prize) option.classList.add('safe-stone');
-      else if (index === round.choice) option.classList.add('sinking-stone');
+      else if (index === round.choice) option.classList.add('broken-stone');
     }
     choices.append(option);
   });
