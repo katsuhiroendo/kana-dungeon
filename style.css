@@ -248,36 +248,10 @@ dialog p {margin:6px 0 14px;color:#d3dcc5;}
 }
 #event-content:has(.chest-celebration) {position:relative;isolation:isolate;}
 .chest-celebration {
-  display:none;position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none;
+  position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;
 }
-.chest-celebration i {
-  position:absolute;left:var(--left);top:35%;width:7px;height:12px;border-radius:2px;
-  background:#ffcf68;box-shadow:0 0 8px #ffe1819c;
-}
-.chest-celebration i:nth-child(3n + 1) {background:#ffb4c7;border-radius:70% 28% 70% 25%;}
-.chest-celebration i:nth-child(3n + 2) {background:#8befd3;}
-.chest-celebration i:nth-child(5n) {background:#fff4c6;width:10px;height:10px;border-radius:50%;}
-.chest-celebration::before,.chest-celebration::after {
-  content:"";position:absolute;top:25%;width:56px;height:56px;border-radius:50%;
-  background:radial-gradient(circle,#fffdea,#ffdf7488 38%,transparent 67%);
-}
-.chest-celebration::before {left:0;}
-.chest-celebration::after {right:0;}
-@media(prefers-reduced-motion:no-preference) {
-  .chest-celebration {display:block;}
-  .chest-celebration i {animation:chest-confetti 1.85s var(--delay) cubic-bezier(.12,.62,.48,1) both;}
-  .chest-celebration::before,.chest-celebration::after {animation:chest-cracker .7s ease-out both;}
-  @keyframes chest-confetti {
-    from {opacity:0;transform:scale(.2);}
-    14% {opacity:1;}
-    36% {transform:translate(calc(var(--side) * var(--spread) * .7),calc(-1 * var(--lift))) rotate(90deg);}
-    72% {opacity:1;}
-    to {opacity:0;transform:translate(calc(var(--side) * var(--spread)),170px) rotate(390deg);}
-  }
-  @keyframes chest-cracker {
-    from {opacity:1;transform:scale(.35);}
-    to {opacity:0;transform:scale(2);}
-  }
+@media(prefers-reduced-motion:reduce) {
+  .chest-celebration {display:none;}
 }
 
 @font-face {

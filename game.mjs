@@ -135,20 +135,35 @@ function stopBattleScan() {
 }
 function startBattleScan() {
   stopBattleScan();
-  litChoice = 0;
-  let turns = 0;
+  const cardCount = state.choices.length;
+  let cycle = 0;
+  let order = [];
+  function nextChoice(previous) {
+    if (!order.length) {
+      order = Array.from({length: cardCount}, (_, index) => index);
+      const firstChoices = order.filter(index => index !== previous);
+      const first = firstChoices[Math.floor(Math.random() * firstChoices.length)] ?? 0;
+      order.splice(first, 1);
+      for (let index = order.length - 1; index > 0; index--) {
+        const other = Math.floor(Math.random() * (index + 1));
+        [order[index], order[other]] = [order[other], order[index]];
+      }
+      return first;
+    }
+    return order.shift();
+  }
+  litChoice = nextChoice(-1);
   function tick() {
     const cards = $('event-content').querySelectorAll('.battle-choices .choice');
     if (!cards.length) return;
     if (!document.hidden) {
-      litChoice = (litChoice + 1) % cards.length;
+      if (!order.length) cycle++;
+      litChoice = nextChoice(litChoice);
       cards.forEach((card, index) => { card.dataset.lit = String(index === litChoice); });
-      turns++;
     }
     schedule();
   }
   function schedule() {
-    const cycle = Math.floor(turns / 3);
     battleScanTimer = setTimeout(tick, Math.max(420, 1050 - state.stage * 50 - cycle * 75));
   }
   schedule();
@@ -449,22 +464,73 @@ function renderMinigame(title, icon, note, actions) {
     focusCell(state.position);
   }));
 }
-function chestCelebration() {
-  const burst = document.createElement('div');
-  burst.className = 'chest-celebration';
-  burst.setAttribute('aria-hidden','true');
-  for (let index = 0; index < 36; index++) {
-    const piece = document.createElement('i');
-    const side = index < 18 ? 1 : -1;
-    const lane = index % 18;
-    piece.style.setProperty('--side', side);
-    piece.style.setProperty('--spread', (32 + (lane * 23) % 134) + 'px');
-    piece.style.setProperty('--lift', (28 + (lane * 17) % 94) + 'px');
-    piece.style.setProperty('--delay', ((lane * 21) % 170) + 'ms');
-    piece.style.setProperty('--left', side === 1 ? '7%' : '93%');
-    burst.append(piece);
+function celebrateChest(content, chest) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'chest-celebration';
+  canvas.setAttribute('aria-hidden', 'true');
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  content.append(canvas);
+
+  const random = (min, max) => min + Math.random() * (max - min);
+  const palette = ['#f6c850', '#fff2a4', '#ff7183', '#67debc', '#84c4ff', '#d4a3f4'];
+  const pieces = Array.from({length: 116}, (_, index) => ({
+    delay: random(0, index < 82 ? .18 : .65),
+    x: random(-.08, .08),
+    vx: random(-.72, .72),
+    vy: random(-430, -180),
+    gravity: random(145, 225),
+    phase: random(0, Math.PI * 2),
+    spin: random(-4, 4),
+    flutter: random(4, 9),
+    width: random(4, 10),
+    height: random(8, 17),
+    color: palette[index % palette.length],
+  }));
+
+  const start = performance.now();
+  function draw(now) {
+    if (!canvas.isConnected) return;
+    const elapsed = (now - start) / 1000;
+    if (elapsed >= 4.8 || !$('event').open) {
+      canvas.remove();
+      return;
+    }
+    const bounds = canvas.getBoundingClientRect();
+    const origin = chest.getBoundingClientRect();
+    const resolution = Math.min(devicePixelRatio, 2);
+    const width = Math.round(bounds.width * resolution);
+    const height = Math.round(bounds.height * resolution);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    context.setTransform(resolution, 0, 0, resolution, 0, 0);
+    context.clearRect(0, 0, bounds.width, bounds.height);
+    const opening = origin.top - bounds.top + origin.height * .52;
+    const center = origin.left - bounds.left + origin.width / 2;
+    for (const piece of pieces) {
+      const time = elapsed - piece.delay;
+      if (time < 0) continue;
+      const drift = (1 - Math.exp(-time * 1.45)) / 1.45;
+      const flutter = time * piece.flutter + piece.phase;
+      const x = center + bounds.width * (piece.x + piece.vx * drift)
+        + (Math.sin(flutter) - Math.sin(piece.phase)) * 9;
+      const y = opening + piece.vy * drift + piece.gravity * time ** 2 / 2;
+      const flip = Math.cos(flutter);
+      context.save();
+      context.translate(x, y);
+      context.rotate(piece.phase + piece.spin * time + Math.sin(flutter) * .28);
+      context.globalAlpha = Math.min(1, (4.8 - elapsed) * 2) * (flip < 0 ? .72 : 1);
+      context.fillStyle = piece.color;
+      const paperWidth = piece.width * Math.max(.12, Math.abs(flip));
+      context.fillRect(-paperWidth / 2, -piece.height / 2, paperWidth, piece.height);
+      context.restore();
+    }
+    requestAnimationFrame(draw);
   }
-  return burst;
+  requestAnimationFrame(draw);
 }
 function renderPanel() {
   if (!panel) return;
@@ -602,7 +668,7 @@ function renderPanel() {
     actions.append(delta);
   }
   $('event-content').replaceChildren(icon, title, note, actions);
-  if (panel === 'result') $('event-content').append(chestCelebration());
+  if (panel === 'result') celebrateChest($('event-content'), icon);
 }
 function render() {
   document.documentElement.lang = locale;
