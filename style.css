@@ -392,6 +392,7 @@ dialog {
   .language-flag {width:clamp(24px,7.3vw,32px);min-height:32px;font-size:1rem;}
   #language-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 }
+html:has(#event.battle-dialog[open]) {overflow:hidden;}
 #event.battle-dialog {
   isolation:isolate;
   block-size:min(492px,calc(100dvh - 24px));
@@ -425,33 +426,60 @@ dialog {
   content:"";position:absolute;pointer-events:none;
 }
 #event.battle-dialog::before {
-  inset:0;border-radius:inherit;
+  z-index:-2;inset:0;border-radius:inherit;
   background:
-    radial-gradient(ellipse at 10% 0%,#f9b7309e,transparent 62%),
-    radial-gradient(ellipse at 90% 45%,#c550ff8c,transparent 64%),
-    repeating-linear-gradient(115deg,transparent 0 9px,#ffd28222 10px 12px,transparent 14px 21px);
-  opacity:.5;
+    radial-gradient(ellipse at 50% 42%,#1a122c 8%,#231227b8 43%,transparent 75%),
+    radial-gradient(ellipse at 0% 7%,#ff4e26 0%,#b5184800 62%),
+    radial-gradient(ellipse at 100% 86%,#e78324 0%,#af216000 57%),
+    repeating-conic-gradient(from 15deg at 50% 50%,#8138b3aa 0deg 3deg,transparent 5deg 20deg,#df649c80 21deg,transparent 23deg 33deg),
+    #391953;
+  background-size:100% 100%,125% 125%,120% 120%,130% 130%,100% 100%;
 }
 #event.battle-dialog::after {
-  top:3%;right:1%;width:36%;height:55%;
-  background:linear-gradient(160deg,#fff4b2,#ffba4c,#ab60fa);
-  clip-path:polygon(53% 0,25% 38%,53% 37%,30% 66%,49% 64%,10% 100%,32% 59%,21% 60%,43% 46%,11% 49%,42% 0);
-  opacity:.22;
+  z-index:-1;inset:0;border-radius:inherit;
+  background:linear-gradient(108deg,transparent 12%,#ffe4a12b 20%,transparent 29% 71%,#f1aeff38 80%,transparent 89%);
+  box-shadow:inset 0 0 30px #ffb14e7d,inset 0 0 4px 2px #ffdda6;
+}
+.battle-lightning {display:none;}
+.battle-dialog .battle-lightning {
+  display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;
+}
+.battle-lightning i {
+  position:absolute;top:var(--top);left:var(--left);width:var(--width);height:var(--height);
+  transform:rotate(var(--tilt));color:var(--bolt);opacity:.55;
+  filter:drop-shadow(0 0 4px currentColor) drop-shadow(0 0 12px currentColor);
+}
+.battle-lightning i::before {
+  content:"";display:block;width:100%;height:100%;background:#fff3d9;
+  clip-path:polygon(61% 0,71% 0,49% 28%,86% 22%,66% 39%,76% 29%,43% 40%,33% 54%,62% 49%,44% 72%,70% 68%,55% 88%,62% 72%,40% 77%,21% 100%,44% 60%,15% 63%,28% 43%,0 52%,33% 34%);
+}
+.battle-lightning i:nth-child(1) {--top:-6%;--left:-5%;--width:34%;--height:77%;--tilt:-13deg;--bolt:#ffa531;}
+.battle-lightning i:nth-child(2) {--top:6%;--left:74%;--width:32%;--height:91%;--tilt:16deg;--bolt:#f287ff;animation-delay:-2.3s;}
+.battle-lightning i:nth-child(3) {--top:60%;--left:-3%;--width:40%;--height:45%;--tilt:-39deg;--bolt:#ff635c;animation-delay:-3s;}
+.battle-lightning i:nth-child(4) {--top:-14%;--left:44%;--width:30%;--height:53%;--tilt:39deg;--bolt:#ffb669;animation-delay:-1.6s;}
+.battle-dialog h2,.battle-dialog .phrase,.battle-dialog .keyboard-hint,.battle-dialog .quiet,.battle-dialog #event-content > p {
+  text-shadow:0 1px 3px #140915,0 0 8px #180b21;
 }
 .battle-monster {width:80px;filter:drop-shadow(0 0 13px #e98aff);}
 @media(prefers-reduced-motion:no-preference) {
-  #event.battle-dialog::before {animation:storm-surge 3.2s ease-in-out infinite alternate;}
-  #event.battle-dialog::after {animation:storm-lightning 3.2s ease-in-out infinite;}
+  #event.battle-dialog::before {animation:storm-surge 3.8s ease-in-out infinite alternate;}
+  #event.battle-dialog::after {animation:storm-lightning 3.8s ease-in-out infinite alternate;}
+  .battle-lightning i {animation-name:battle-bolt;animation-duration:4.4s;animation-iteration-count:infinite;}
   .forest-spirit.battle-monster {animation:monster-lunge 1.65s cubic-bezier(.32,.08,.52,.95) infinite;}
   @keyframes storm-surge {
-    from {opacity:.27;background-position:0 0,0 0,0 0;}
-    to {opacity:.86;background-position:24px -10px,-35px 12px,39px 0;}
+    from {background-position:center,0% 0%,100% 100%,28% 70%,center;}
+    to {background-position:center,100% 40%,0% 60%,70% 30%,center;}
   }
   @keyframes storm-lightning {
-    0%,100% {opacity:.16;}
-    27% {opacity:.81;transform:translate(-8px,3px);}
-    48% {opacity:.25;}
-    75% {opacity:.56;transform:translate(6px,-3px);}
+    0%,100% {opacity:.35;}
+    45% {opacity:1;}
+  }
+  @keyframes battle-bolt {
+    0%,100% {opacity:.14;}
+    16% {opacity:.17;}
+    26% {opacity:1;transform:rotate(var(--tilt)) scale(1.06);}
+    48% {opacity:.4;}
+    72% {opacity:.24;}
   }
   @keyframes monster-lunge {
     0%,100% {transform:translate(0,0) rotate(-7deg) scale(.94);}
