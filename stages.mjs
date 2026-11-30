@@ -7,6 +7,12 @@ export const questions = [
   { prefix:'あかい', answer:'は', suffix:'な', alternatives:['ほ','ま'], audio:'flower' }
 ];
 
+const rockLetters = [
+  { roman:'sa', question:2 }, { roman:'ki', question:0 },
+  { roman:'mi', question:1 }, { roman:'ku', question:3 },
+  { roman:'tsu', question:4 }, { roman:'ha', question:5 }
+];
+
 const sizes = [5, 7, 11, 17, 23, 32];
 
 export function neighbor(cell, dy, dx, size) {
@@ -99,7 +105,28 @@ function buildMaze(size, stage) {
   });
   cells[start] = 'S';
   cells[chest] = 'C';
-  return {size, start, chest, cells, gates, ...addScenery(cells, size, route, stage)};
+  const scenery = addScenery(cells, size, route, stage);
+  const shortcuts = new Set(scenery.breakables);
+  const candidates = route.slice(1, -1).filter(cell => {
+    if (cells[cell] !== '.') return false;
+    const visited = new Set([start, cell]);
+    const pending = [start];
+    for (const current of pending) {
+      for (const next of adjacent(current, size)) {
+        if (visited.has(next) || (cells[next] === '#' && !shortcuts.has(next))) continue;
+        visited.add(next);
+        pending.push(next);
+      }
+    }
+    return !visited.has(chest);
+  });
+  const rockCount = stage >= 3 ? 2 : 1;
+  for (let i = 0; i < Math.min(rockCount, candidates.length); i++) {
+    const cell = candidates[Math.floor((i + 1) * candidates.length / (rockCount + 1))];
+    cells[cell] = 'G';
+    gates.push({cell, ...rockLetters[(stage - 1 + i) % rockLetters.length]});
+  }
+  return {size, start, chest, cells, gates, ...scenery};
 }
 
 export const stages = sizes.map(buildMaze);

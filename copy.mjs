@@ -29,16 +29,30 @@ languages.forEach(([code], index) => {
   Object.assign(copy[code], {correct, next});
 });
 
-const eventKeys = ['surprise','choiceKeys','crackedWall','wallQuestion','breakWall','wallOpened','river','mountain','village'];
+const eventKeys = ['surprise','choiceKeys','crackedWall','wallListen','wallOpened','river','mountain','village'];
 const eventCopy = [
-  ['A forest spirit appeared!','Arrow keys to choose · Space to confirm','Cracked wall','There may be a shortcut behind this wall.','Break the wall','A new path opened!','River','Mountain','Village'],
-  ['Linh vật rừng xuất hiện!','Dùng phím mũi tên để chọn, phím cách để xác nhận','Tường nứt','Có thể có lối tắt sau bức tường này.','Phá tường','Một lối mới đã mở!','Sông','Núi','Làng'],
-  ['ภูตป่าปรากฏตัว!','ใช้ปุ่มลูกศรเพื่อเลือก และปุ่มเว้นวรรคเพื่อยืนยัน','กำแพงร้าว','อาจมีทางลัดหลังกำแพงนี้','ทุบกำแพง','ทางใหม่เปิดแล้ว!','แม่น้ำ','ภูเขา','หมู่บ้าน'],
-  ['Semangat hutan muncul!','Kekunci anak panah untuk memilih · Ruang untuk mengesahkan','Dinding retak','Mungkin ada jalan pintas di sebalik dinding ini.','Pecahkan dinding','Laluan baharu terbuka!','Sungai','Gunung','Kampung'],
-  ['Roh hutan muncul!','Tombol arah untuk memilih · Spasi untuk memastikan','Dinding retak','Mungkin ada jalan pintas di balik dinding ini.','Hancurkan dinding','Jalan baru terbuka!','Sungai','Gunung','Desa'],
-  ['¡Apareció un espíritu del bosque!','Flechas para elegir · Espacio para confirmar','Muro agrietado','Puede haber un atajo detrás de este muro.','Romper el muro','¡Se abrió un camino nuevo!','Río','Montaña','Pueblo'],
-  ['モンスターが あらわれた！','やじるしキーで えらぶ ・ スペースで きめる','ひびの はいった かべ','この かべの むこうに、ちかみちが あるかも。','かべを こわす','あたらしい みちが あいた！','かわ','やま','むら']
+  ['A forest spirit appeared!','Arrow keys to choose · Space to confirm','Cracked wall','Listen and choose the hiragana to break the wall.','A new path opened!','River','Mountain','Village'],
+  ['Linh vật rừng xuất hiện!','Dùng phím mũi tên để chọn, phím cách để xác nhận','Tường nứt','Nghe và chọn chữ hiragana đúng để phá tường.','Một lối mới đã mở!','Sông','Núi','Làng'],
+  ['ภูตป่าปรากฏตัว!','ใช้ปุ่มลูกศรเพื่อเลือก และปุ่มเว้นวรรคเพื่อยืนยัน','กำแพงร้าว','ฟังแล้วเลือกฮิรางานะที่ตรงกับเสียงเพื่อทุบกำแพง','ทางใหม่เปิดแล้ว!','แม่น้ำ','ภูเขา','หมู่บ้าน'],
+  ['Semangat hutan muncul!','Kekunci anak panah untuk memilih · Ruang untuk mengesahkan','Dinding retak','Dengar dan pilih hiragana yang sepadan untuk memecahkan dinding.','Laluan baharu terbuka!','Sungai','Gunung','Kampung'],
+  ['Roh hutan muncul!','Tombol arah untuk memilih · Spasi untuk memastikan','Dinding retak','Dengarkan dan pilih hiragana yang sesuai untuk menghancurkan dinding.','Jalan baru terbuka!','Sungai','Gunung','Desa'],
+  ['¡Apareció un espíritu del bosque!','Flechas para elegir · Espacio para confirmar','Muro agrietado','Escucha y elige el hiragana correcto para romper el muro.','¡Se abrió un camino nuevo!','Río','Montaña','Pueblo'],
+  ['モンスターが あらわれた！','やじるしキーで えらぶ ・ スペースで きめる','ひびの はいった かべ','おとを きいて、あう ひらがなを えらぶと、かべが こわれるよ。','あたらしい みちが あいた！','かわ','やま','むら']
 ];
 languages.forEach(([code], index) => {
   for (const [i, key] of eventKeys.entries()) copy[code][key] = eventCopy[index][i];
+});
+
+const rockCopy = [
+  ['Kana rock','Choose the hiragana that matches the letters on the rock.','Try a different hiragana.','The rock broke! The path is open.'],
+  ['Tảng đá kana','Chọn chữ hiragana tương ứng với chữ trên tảng đá.','Hãy chọn chữ hiragana khác.','Tảng đá vỡ rồi! Đường đã mở.'],
+  ['หินคานะ','เลือกฮิรางานะที่ตรงกับอักษรบนก้อนหิน','ลองเลือกฮิรางานะตัวอื่น','หินแตกแล้ว! ทางเปิดแล้ว'],
+  ['Batu kana','Pilih hiragana yang sepadan dengan huruf pada batu.','Cuba huruf hiragana yang lain.','Batu pecah! Laluan terbuka.'],
+  ['Batu kana','Pilih hiragana yang sesuai dengan huruf pada batu.','Coba hiragana yang lain.','Batu pecah! Jalan terbuka.'],
+  ['Roca kana','Elige el hiragana que corresponde a las letras de la roca.','Prueba con otro hiragana.','¡La roca se rompió y el camino quedó libre!'],
+  ['ひらがなの いわ','いわの ローマじに あう ひらがなを えらぼう。','ちがう ひらがなを えらんで みよう。','いわが くだけた！ みちを すすめるよ。']
+];
+languages.forEach(([code], index) => {
+  const [kanaRock,rockChoose,rockRetry,rockOpened] = rockCopy[index];
+  Object.assign(copy[code], {kanaRock,rockChoose,rockRetry,rockOpened});
 });

@@ -38,11 +38,16 @@ try {
   }
 } catch {}
 const maze = () => stages[state.stage];
-const question = () => questions[maze().gates.find(gate => gate.cell === state.encounter)?.question ?? 0];
+function encounter() {
+  const wall = maze().breakables.indexOf(state.encounter);
+  if (wall >= 0) return { wall:true, question:wall % questions.length };
+  return maze().gates.find(gate => gate.cell === state.encounter);
+}
+const question = () => questions[encounter()?.question ?? 0];
 let lastAnswer;
+let lastEncounter;
 let audioRequest = 0;
 let selectedChoice = 0;
-let wallToBreak;
 let panel = '';
 let previousFocus;
 let feedback = '';
@@ -110,40 +115,14 @@ function focusChoice(index) {
     if (i === selectedChoice) choice.focus();
   });
 }
-function breakWall() {
-  if (panel !== 'wall' || !maze().breakables.includes(wallToBreak)) return;
-  state.broken.push(wallToBreak);
-  state.position = wallToBreak;
-  wallToBreak = undefined;
-  save();
-  closePanel();
-  feedback = 'wallOpened';
-  render();
-  focusCell(state.position);
-}
 function move(index, focus = false) {
-  const {cells} = maze();
+  const {cells, breakables} = maze();
   if (!state.active || !state.taught || state.open || panel || !cells[index]
       || !directions.some(([, , dy, dx]) => nextCell(state.position, dy, dx) === index)) return;
-  if (cells[index] === '#' && !state.broken.includes(index)) {
-    if (maze().breakables.includes(index)) {
-      wallToBreak = index;
-      openPanel('wall');
-    }
-    return;
-  }
-  if (cells[index] === 'G' && !state.opened.includes(index)) {
-    if (state.encounter !== index) {
-      state.encounter = index;
-      state.attempts = 0;
-      state.choices = [...question().alternatives];
-      state.choices.splice(Math.floor(Math.random() * 3), 0, question().answer);
-      save();
-    }
-    feedback = '';
-    openPanel('question');
-    focusChoice(0);
-    listen();
+  const closedWall = cells[index] === '#' && !state.broken.includes(index);
+  if (closedWall && !breakables.includes(index)) return;
+  if (closedWall || (cells[index] === 'G' && !state.opened.includes(index))) {
+    showQuestion(index);
     return;
   }
   state.position = index;
@@ -152,6 +131,23 @@ function move(index, focus = false) {
   render();
   if (focus) focusCell(index);
   if (cells[index] === 'C') openPanel('chest');
+}
+function showQuestion(index) {
+  if (state.encounter !== index || state.choices.length !== 3) {
+    state.encounter = index;
+    state.attempts = 0;
+    const item = question();
+    state.choices = [...item.alternatives];
+    state.choices.splice(Math.floor(Math.random() * 3), 0, item.answer);
+    save();
+  }
+  feedback = '';
+  openPanel('question');
+  focusChoice(0);
+  if (!encounter()?.roman) listen();
+}
+function answerUsesPhrase() {
+  return !lastEncounter?.roman && !lastEncounter?.wall;
 }
 function choose(char) {
   if (panel !== 'question') return;
@@ -162,10 +158,12 @@ function choose(char) {
     save();
     renderPanel();
     focusChoice(selectedChoice);
-    listen();
+    if (!encounter()?.roman) listen();
     return;
   }
-  state.opened.push(state.encounter);
+  lastEncounter = encounter();
+  if (lastEncounter?.wall) state.broken.push(state.encounter);
+  else state.opened.push(state.encounter);
   state.encounter = null;
   state.choices = [];
   state.attempts = 0;
@@ -174,7 +172,7 @@ function choose(char) {
   openPanel('answer');
   render();
   $('event-content').querySelector('button')?.focus();
-  listen(item, true);
+  listen(item, answerUsesPhrase());
 }
 
 function phraseLine(item, answer) {
@@ -189,7 +187,7 @@ function phraseLine(item, answer) {
 }
 function continueGame() {
   closePanel();
-  feedback = 'openPath';
+  feedback = lastEncounter?.wall ? 'wallOpened' : lastEncounter?.roman ? 'rockOpened' : 'openPath';
   render();
   focusCell(state.position);
 }
@@ -226,11 +224,21 @@ function renderPanel() {
       focusCell(state.position);
     }));
   } else if (panel === 'question') {
-    const surprise = maze().gates.some(gate => gate.cell === state.encounter && gate.surprise);
-    title.textContent = t(surprise ? 'surprise' : 'question');
-    icon.classList.add('forest-spirit');
-    if (surprise) icon.classList.add('spirit-surprise');
-    note.textContent = feedback ? t(feedback) : t('choose');
+    const gate = encounter();
+    const roman = gate?.roman;
+    title.textContent = t(roman ? 'kanaRock' : gate?.wall ? 'crackedWall' : gate?.surprise ? 'surprise' : 'question');
+    if (roman) {
+      icon.classList.add('kana-rock-icon');
+      icon.textContent = roman;
+      icon.lang = 'en';
+      icon.removeAttribute('aria-hidden');
+    } else if (gate?.wall) {
+      icon.classList.add('cracked-wall-icon');
+    } else {
+      icon.classList.add('forest-spirit');
+      if (gate?.surprise) icon.classList.add('spirit-surprise');
+    }
+    note.textContent = feedback ? t(roman ? 'rockRetry' : feedback) : t(roman ? 'rockChoose' : gate?.wall ? 'wallListen' : 'choose');
     if (state.attempts >= 2) {
       const hint = document.createElement('strong');
       hint.textContent = ' ' + t('hint') + ' → ' + question().answer;
@@ -253,20 +261,25 @@ function renderPanel() {
     const controls = document.createElement('small');
     controls.className = 'keyboard-hint';
     controls.textContent = t('choiceKeys');
-    actions.append(phraseLine(question(), false), button('♫ ' + t('listen'), 'secondary', () => listen()), choices, controls,
+    if (!roman && !gate?.wall) actions.append(phraseLine(question(), false));
+    if (!roman) actions.append(button('♫ ' + t('listen'), 'secondary', () => listen()));
+    actions.append(choices, controls,
       button(t('back'), 'quiet', () => { closePanel(); render(); }));
-  } else if (panel === 'wall') {
-    title.textContent = t('crackedWall');
-    icon.classList.add('cracked-wall-icon');
-    note.textContent = t('wallQuestion');
-    actions.append(button(t('breakWall'), 'primary', breakWall),
-      button(t('back'), 'quiet', () => { closePanel(); render(); focusCell(state.position); }));
   } else if (panel === 'answer') {
     title.textContent = t('correct');
-    icon.classList.add('forest-spirit','spirit-cleared');
-    note.textContent = t('openPath');
-    actions.append(phraseLine(lastAnswer, true),
-      button('♫ ' + t('listen'), 'secondary', () => listen(lastAnswer, true)),
+    if (!answerUsesPhrase()) {
+      icon.classList.add('kana-rock-icon','rock-shattered');
+      if (lastEncounter?.wall) icon.classList.add('wall-shattered');
+      icon.textContent = lastAnswer.answer;
+      icon.removeAttribute('aria-hidden');
+      icon.lang = 'ja';
+      note.textContent = t(lastEncounter?.wall ? 'wallOpened' : 'rockOpened');
+    } else {
+      icon.classList.add('forest-spirit','spirit-cleared');
+      note.textContent = t('openPath');
+      actions.append(phraseLine(lastAnswer, true));
+    }
+    actions.append(button('♫ ' + t('listen'), 'secondary', () => listen(lastAnswer, answerUsesPhrase())),
       button(t('back'), 'primary', continueGame));
   } else if (panel === 'chest') {
     title.textContent = t('chest');
@@ -285,7 +298,8 @@ function renderPanel() {
     review.className = 'review';
     for (const gate of maze().gates) {
       const item = questions[gate.question];
-      const replay = button(item.prefix + item.answer + (item.suffix ?? '') + ' ♫', 'secondary', () => listen(item, true));
+      const label = gate.roman ? item.answer : item.prefix + item.answer + (item.suffix ?? '');
+      const replay = button(label + ' ♫', 'secondary', () => listen(item, !gate.roman));
       replay.lang = 'ja';
       review.append(replay);
     }
@@ -338,8 +352,13 @@ function render() {
       if (current && index === chest && !state.open) openPanel('chest');
       else move(index, true);
     });
-    const label = cell === 'G' && !state.opened.includes(index) && !gates.find(gate => gate.cell === index)?.surprise ? 'gate' : cell === 'C' ? 'chest' : 'empty';
-    tile.setAttribute('aria-label', t(current ? 'location' : label));
+    const gate = cell === 'G' && !state.opened.includes(index) ? gates.find(entry => entry.cell === index) : null;
+    const label = gate?.roman ? 'kanaRock' : gate && !gate.surprise ? 'gate' : cell === 'C' ? 'chest' : 'empty';
+    if (gate?.roman) {
+      tile.textContent = gate.roman;
+      tile.lang = 'en';
+    }
+    tile.setAttribute('aria-label', current ? t('location') : t(label) + (gate?.roman ? ' · ' + gate.roman : ''));
     tile.dataset.kind = label;
     tile.dataset.cell = index;
     tile.disabled = !current && (!state.active || !state.taught || state.open || !adjacent.includes(index));
@@ -367,9 +386,7 @@ $('begin').onclick = () => {
   if (!state.taught) openPanel('learn');
   else if (state.position === maze().chest) openPanel('chest');
   else if (state.encounter !== null && directions.some(([, , dy, dx]) => nextCell(state.position, dy, dx) === state.encounter)) {
-    openPanel('question');
-    focusChoice(0);
-    listen();
+    showQuestion(state.encounter);
   } else focusCell(state.position);
 };
 $('event').addEventListener('cancel', event => { event.preventDefault(); closePanel(); render(); });
