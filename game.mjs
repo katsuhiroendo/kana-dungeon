@@ -121,6 +121,34 @@ function focusChoice(index) {
     if (i === selectedChoice) choice.focus();
   });
 }
+function moveDialogFocus(dy, dx) {
+  const buttons = [...$('event-content').querySelectorAll('button:not(:disabled)')];
+  const current = document.activeElement;
+  if (!buttons.includes(current)) {
+    (buttons.find(button => button.matches('.primary')) ?? buttons[0])?.focus();
+    return;
+  }
+
+  const origin = current.getBoundingClientRect();
+  const x = origin.left + origin.width / 2;
+  const y = origin.top + origin.height / 2;
+  let nearest;
+  let best = Infinity;
+  for (const button of buttons) {
+    const rect = button.getBoundingClientRect();
+    const offsetX = rect.left + rect.width / 2 - x;
+    const offsetY = rect.top + rect.height / 2 - y;
+    const forward = offsetX * dx + offsetY * dy;
+    const sideways = Math.abs(dx ? offsetY : offsetX);
+    if (forward <= 2) continue;
+    const distance = forward + sideways * (dx ? 5 : 1.5);
+    if (distance < best) {
+      best = distance;
+      nearest = button;
+    }
+  }
+  nearest?.focus();
+}
 function move(index, focus = false) {
   const {cells, breakables} = maze();
   if (!state.active || !state.taught || state.open || panel || !cells[index]
@@ -522,22 +550,22 @@ $('begin').onclick = () => {
 $('event').addEventListener('cancel', event => { event.preventDefault(); closePanel(); render(); });
 document.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.target.tagName === 'SELECT') return;
-  if (panel === 'question' || (panel === 'minigame' && !round)) {
-    const options = $('event-content').querySelectorAll('.choice');
-    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) {
+  if (panel) {
+    const arrow = event.key.startsWith('Arrow') && directions.find(([name]) => name === keyboard[event.key]);
+    if (arrow) {
       event.preventDefault();
-      const delta = ['ArrowLeft','ArrowUp'].includes(event.key) ? -1 : 1;
-      focusChoice((selectedChoice + delta + options.length) % options.length);
-    } else if (/^[1-3]$/.test(event.key)) {
+      moveDialogFocus(arrow[2], arrow[3]);
+    } else if (event.code === 'Space' || event.key === ' ') {
+      const selected = document.activeElement;
+      if (!selected.matches('#event-content button:not(:disabled)')) return;
       event.preventDefault();
-      if (!event.repeat) options[Number(event.key) - 1]?.click();
-    } else if (event.code === 'Space' && event.target.matches('.choice')) {
+      if (!event.repeat) selected.click();
+    } else if ((panel === 'question' || (panel === 'minigame' && !round)) && /^[1-3]$/.test(event.key)) {
       event.preventDefault();
-      if (!event.repeat) options[selectedChoice]?.click();
+      if (!event.repeat) $('event-content').querySelectorAll('.choice')[Number(event.key) - 1]?.click();
     }
     return;
   }
-  if (panel) return;
   const direction = directions.find(([name]) => name === keyboard[event.key] || name === keyboard[event.key.toLowerCase()]);
   if (!direction || !state.active) return;
   event.preventDefault();

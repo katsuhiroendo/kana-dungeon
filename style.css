@@ -202,3 +202,6 @@ dialog p {margin:6px 0 14px;color:#d3dcc5;}
 .ladder-rail {width:3px;height:94%;top:3%;}
 .ladder-bridge {width:35%;height:3px;}
 .ladder-bridge.crossed {color:#ffdc7d;box-shadow:0 0 6px #ffc24c8f;}
+
+#event button:focus {outline:2px solid #fff4bc;outline-offset:3px;}
+#event .choice[data-selected=true]:not(:focus) {outline:none;box-shadow:inset 0 -4px #593d7325;}
