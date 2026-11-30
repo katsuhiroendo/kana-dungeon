@@ -366,7 +366,11 @@ const rouletteSpinMs = 1400;
 function playRound(game, choice) {
   if (round) return;
   round = {choice, ...resolveRound(game, choice, Math.random, ladderBoard)};
-  if (!round.win && !round.tie) {
+  if (round.win) {
+    state.opened.push(state.encounter);
+    score(minigamePoints());
+    save();
+  } else if (!round.tie) {
     score(points.miss, true);
     save();
   }
@@ -382,11 +386,6 @@ function playRound(game, choice) {
 }
 function revealRound(game) {
   effect(round.win ? 'correct' : 'retry');
-  if (round.win) {
-    state.opened.push(state.encounter);
-    score(minigamePoints());
-    save();
-  }
   scoreDisplay();
   renderPanel();
   $('event-content').querySelector(round.win ? '.primary' : '.quiet')?.focus();
@@ -856,6 +855,7 @@ function renderPanel() {
     const reward = document.createElement('div');
     reward.className = 'event-score-pop';
     reward.dataset.negative = String(scoreChange < 0);
+    if (panel === 'minigame' && round.win) reward.classList.add('minigame-win-pop');
     if (scoreChange > 0) {
       const mark = document.createElement('span');
       mark.className = 'event-score-mark';

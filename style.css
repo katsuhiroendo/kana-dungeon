@@ -765,3 +765,37 @@ body:is([data-course=n5],[data-course=n4]) .tile[data-kind=kanaRock] {font-size:
     to {scale:1.25;opacity:1;}
   }
 }
+
+@font-face {
+  font-family:"Barlow Condensed Arcade";
+  src:url(assets/fonts/barlow-condensed-black-italic.ttf) format("truetype");
+  font-style:italic;font-weight:900;font-display:swap;
+}
+.brand-wordmark {
+  display:inline-block;white-space:nowrap;padding:0 .18em .08em .03em;
+  font:italic 900 clamp(1.68rem,4.3vw,2.7rem)/.98 "Barlow Condensed Arcade",Impact,"Arial Black",sans-serif;
+  letter-spacing:-.025em;
+  filter:drop-shadow(1px 3px 0 #42131a) drop-shadow(0 0 8px #ff9e414d);
+}
+.brand-wordmark span {
+  display:inline-block;padding-inline:.035em;
+  color:#ffe292;background:linear-gradient(#fff6c6 10%,#ffda77 47%,#f8a543 79%,#f17d2e);
+  background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke:.55px #fff0b8;
+}
+.brand-wordmark span + span {
+  color:#ffb362;background-image:linear-gradient(#fff0ba 9%,#ffb66a 47%,#f77b46 78%,#dc4130);
+}
+@media(max-width:420px) {
+  .brand {gap:7px;}
+  .brand-wordmark {font-size:clamp(1.42rem,7vw,1.82rem);}
+}
+
+.event-score-pop.minigame-win-pop {
+  position:fixed;inset:50% 0 auto;animation-duration:2s;
+}
+.minigame-win-pop output {
+  font-size:clamp(4rem,18vw,7rem);
+  text-shadow:0 4px #a25b1d,0 8px #542918,0 0 24px #ff9828;
+}
+.minigame-win-pop::before {left:calc(50% - min(38vw,165px));}
+.minigame-win-pop::after {right:calc(50% - min(38vw,165px));}
