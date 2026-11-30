@@ -1,7 +1,7 @@
 import { copy, languages } from './copy.mjs?v=minigame-score';
 import { addPoints, chestPoints, chestRange, points } from './scoring.mjs';
 import { neighbor, stages } from './stages.mjs?v=questions';
-import { courses } from './courses.mjs';
+import { courseQuestion, courses } from './courses.mjs?v=kanji-review';
 import { duckMusic, effect, pauseGameAudio, setBattleMode, setCinematicMode, setVolume, startMusic, stopEffect, volume } from './audio.mjs?v=courses';
 import { ladderDestination, makeLadder, resolveRound, symbols } from './minigames.mjs';
 
@@ -56,14 +56,14 @@ function loadProgress(id, restoreLocale = false) {
 }
 let state = loadProgress(course, true);
 const kanjiCourse = () => course === 'n5' || course === 'n4';
-const rockClue = gate => course === 'hiragana' ? gate.roman : courses[course][gate.question].clue;
+const rockClue = gate => course === 'hiragana' ? gate.roman : courseQuestion(course, state.stage, gate).clue;
 const maze = () => stages[state.stage];
 function encounter() {
   const wall = maze().breakables.indexOf(state.encounter);
-  if (wall >= 0) return { wall:true, question:maze().wallQuestions[wall] };
+  if (wall >= 0) return { cell:state.encounter, wall:true, question:maze().wallQuestions[wall] };
   return maze().gates.find(gate => gate.cell === state.encounter);
 }
-const question = () => courses[course][encounter()?.question ?? 0];
+const question = () => courseQuestion(course, state.stage, encounter());
 let lastAnswer;
 let lastEncounter;
 let round;
@@ -779,8 +779,8 @@ function renderPanel() {
     } else {
       icon.classList.add('forest-spirit','spirit-cleared');
       note.textContent = t('openPath');
-      actions.append(phraseLine(lastAnswer, true));
     }
+    if (answerUsesPhrase() || kanjiCourse()) actions.append(phraseLine(lastAnswer, true));
     actions.append(button('♫ ' + t('listen'), 'secondary', () => listen(lastAnswer, answerUsesPhrase() || kanjiCourse())),
       button(t('back'), 'primary', continueGame));
   } else if (panel === 'chest') {
@@ -833,7 +833,7 @@ function renderPanel() {
     review.className = 'review';
     for (const gate of maze().gates) {
       if (gate.minigame) continue;
-      const item = courses[course][gate.question];
+      const item = courseQuestion(course, state.stage, gate);
       const label = gate.roman ? item.answer : item.prefix + item.answer + (item.suffix ?? '');
       const replay = button(label + ' ♫', 'secondary', () => listen(item, !gate.roman || kanjiCourse()));
       replay.lang = 'ja';

@@ -74,3 +74,23 @@ test('all alternate courses cover every encounter with unique choices and audio'
     }
   }
 });
+
+test('kanji answers do not repeat across battles, rocks, walls or levels', async () => {
+  const {courseQuestion} = await import('./courses.mjs');
+  const targets = new Set();
+  for (const course of ['n5', 'n4']) {
+    for (const [index, stage] of stages.entries()) {
+      const walls = stage.breakables.map(cell => ({cell, wall:true}));
+      for (const gate of [...stage.gates.filter(gate => !gate.minigame), ...walls]) {
+        const item = courseQuestion(course, index, gate);
+        assert.ok(item && !targets.has(item.answer), course + ' ' + item?.answer);
+        targets.add(item.answer);
+        assert.equal(new Set([item.answer, ...item.alternatives]).size, 3);
+        for (const kind of ['kana','phrase']) {
+          assert.ok(existsSync(new URL(`./assets/${item.audio}-${kind}.mp3`, import.meta.url)));
+        }
+      }
+    }
+  }
+  assert.equal(targets.size, 70);
+});
