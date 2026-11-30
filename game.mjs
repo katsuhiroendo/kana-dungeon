@@ -693,7 +693,7 @@ function renderEnding() {
   const video = document.createElement('video');
   video.id = 'ending-video';
   video.playsInline = true;
-  video.src = 'assets/ending.mp4';
+  video.src = course === 'hiragana' ? 'assets/ending.mp4' : 'assets/ending-' + course + '.mp4';
   video.volume = volume('music') / 100;
   video.muted = volume('music') === 0;
   video.addEventListener('ended', finishEnding, {once:true});
@@ -856,7 +856,18 @@ function renderPanel() {
       replay.lang = 'ja';
       review.append(replay);
     }
-    actions.append(review, button(t(state.stage === stages.length - 1 ? 'reset' : 'next'), 'primary', nextStage),
+    actions.append(review);
+    const clearedCourse = state.stage === stages.length - 1;
+    const nextCourse = clearedCourse ? {katakana:'n5', n5:'n4'}[course] : undefined;
+    if (nextCourse) {
+      const next = button(t(nextCourse) + ' →', 'primary', () => {
+        closePanel();
+        selectCourse(nextCourse);
+        $('begin').focus();
+      });
+      actions.append(next);
+    }
+    actions.append(button(t(clearedCourse ? 'reset' : 'next'), nextCourse ? 'secondary' : 'primary', nextStage),
       button(t('back'), 'quiet', () => { closePanel(); render(); $('begin').focus(); }));
   }
   const battleMiss = panel === 'question' && isMonster() && feedback === 'battleMiss' && scoreChange < 0;
@@ -990,20 +1001,21 @@ $('language').replaceChildren(...languages.map(([code, name], index) => {
   flag.setAttribute('aria-label', name);
   return flag;
 }));
+function selectCourse(id) {
+  if (course === id) return;
+  pauseGameAudio();
+  course = id;
+  state = loadProgress(id);
+  feedback = '';
+  scoreChange = 0;
+  saveError = false;
+  const url = new URL(location.href);
+  url.searchParams.set('course', id);
+  history.replaceState(null, '', url);
+  render();
+}
 $('courses').replaceChildren(...Object.keys(courses).map(id => {
-  const option = button('', 'course-button', () => {
-    if (course === id) return;
-    pauseGameAudio();
-    course = id;
-    state = loadProgress(id);
-    feedback = '';
-    scoreChange = 0;
-    saveError = false;
-    const url = new URL(location.href);
-    url.searchParams.set('course', id);
-    history.replaceState(null, '', url);
-    render();
-  });
+  const option = button('', 'course-button', () => selectCourse(id));
   option.dataset.course = id;
   return option;
 }));
