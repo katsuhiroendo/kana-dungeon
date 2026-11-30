@@ -120,7 +120,7 @@ const battleControls = [
   'Tekan Ruang apabila huruf menyala, atau ketik kad.',
   'Tekan Spasi saat huruf menyala, atau ketuk kartu.',
   'Pulsa Espacio cuando se ilumine tu letra, o toca una carta.',
-  'もじが ひかった ときに スペース！ カードを タップしても えらべるよ。'
+  'もじが ひかったら スペースキー！'
 ];
 languages.forEach(([code], index) => { copy[code].battleKeys = battleControls[index]; });
 
