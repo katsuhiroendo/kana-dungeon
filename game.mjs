@@ -105,6 +105,7 @@ function openPanel(name) {
     renderPanel();
     $('event-content').querySelector('button')?.focus();
   }
+  if (name === 'result') $('event-content').querySelector('.primary')?.focus();
 }
 function closePanel() {
   ++audioRequest;
