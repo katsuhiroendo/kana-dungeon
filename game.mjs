@@ -1,6 +1,6 @@
 import { copy, languages } from './copy.mjs';
 import { neighbor, questions, stages } from './stages.mjs';
-import { duckMusic, effect, setBattleMode, setVolume, startMusic, volume } from './audio.mjs';
+import { duckMusic, effect, setBattleMode, setVolume, startMusic, stopEffect, volume } from './audio.mjs';
 import { makeLadder, resolveRound, symbols } from './minigames.mjs';
 
 const $ = id => document.getElementById(id);
@@ -118,6 +118,7 @@ function openPanel(name) {
   if (name === 'result') $('event-content').querySelector('.primary')?.focus();
 }
 function closePanel() {
+  if (panel === 'result') stopEffect('applause');
   clearTimeout(retryTimer);
   ++audioRequest;
   $('voice').pause();
@@ -382,6 +383,23 @@ function renderMinigame(title, icon, note, actions) {
     focusCell(state.position);
   }));
 }
+function chestCelebration() {
+  const burst = document.createElement('div');
+  burst.className = 'chest-celebration';
+  burst.setAttribute('aria-hidden','true');
+  for (let index = 0; index < 36; index++) {
+    const piece = document.createElement('i');
+    const side = index < 18 ? 1 : -1;
+    const lane = index % 18;
+    piece.style.setProperty('--side', side);
+    piece.style.setProperty('--spread', (32 + (lane * 23) % 134) + 'px');
+    piece.style.setProperty('--lift', (28 + (lane * 17) % 94) + 'px');
+    piece.style.setProperty('--delay', ((lane * 21) % 170) + 'ms');
+    piece.style.setProperty('--left', side === 1 ? '7%' : '93%');
+    burst.append(piece);
+  }
+  return burst;
+}
 function renderPanel() {
   if (!panel) return;
   const title = document.createElement('h2');
@@ -471,6 +489,7 @@ function renderPanel() {
     icon.classList.add('treasure-icon');
     actions.append(button(t('treasure'), 'primary', () => {
       effect('chest');
+      effect('applause');
       state.open = true;
       save();
       render();
@@ -494,6 +513,7 @@ function renderPanel() {
       button(t('back'), 'quiet', () => { closePanel(); render(); $('begin').focus(); }));
   }
   $('event-content').replaceChildren(icon, title, note, actions);
+  if (panel === 'result') $('event-content').append(chestCelebration());
 }
 function render() {
   document.documentElement.lang = locale;

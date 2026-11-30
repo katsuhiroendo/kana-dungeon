@@ -14,5 +14,5 @@ Python 3 がある環境ではプロジェクト直下で python3 -m http.server
 
 - 探索BGMはSunoで制作した [Lantern Trail — Kana Dungeon](https://suno.com/song/ac28ab87-708d-443c-aa36-2be4fb9e72b3) です。
 - モンスター戦BGMはSunoで制作した [The Forest Guardian](https://suno.com/song/233f6b32-c524-43bc-a720-0e3638dc2c32) です。遭遇から正解・退避まで流れます。
-- ゲーム内効果音は効果音ラボの [演出・アニメ](https://soundeffect-lab.info/sound/anime/) の「可愛い足音」「クイズ不正解2」「宝箱を開ける」、[ボタン・システム音](https://soundeffect-lab.info/sound/button/) の「決定ボタンを押す4」、[戦闘](https://soundeffect-lab.info/sound/battle/) の「石が砕ける」を使用しています。一部を短く編集しています。
+- ゲーム内効果音は効果音ラボの [演出・アニメ](https://soundeffect-lab.info/sound/anime/) の「可愛い足音」「クイズ不正解2」「宝箱を開ける」「大勢で拍手」、[ボタン・システム音](https://soundeffect-lab.info/sound/button/) の「決定ボタンを押す4」、[戦闘](https://soundeffect-lab.info/sound/battle/) の「石が砕ける」を使用しています。一部を短く編集しています。
 - 「おと」から、BGM・効果音・発音の音量を別々に調整できます。

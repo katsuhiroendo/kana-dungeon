@@ -1,4 +1,4 @@
-const levels = {step:.25,correct:.46,retry:.29,break:.46,chest:.61};
+const levels = {step:.25,correct:.46,retry:.29,break:.46,chest:.61,applause:.45};
 const tracks = new Map();
 const musicFiles = {explore:'lantern-trail',battle:'forest-guardian'};
 let activeTrack = 'explore';
@@ -69,6 +69,10 @@ export function setVolume(channel, value) {
     clip.volume = preferences.effects / 100 * levels[name];
   }
   syncMusic();
+}
+
+export function stopEffect(name) {
+  clips.get(name)?.pause();
 }
 
 export function effect(name) {
