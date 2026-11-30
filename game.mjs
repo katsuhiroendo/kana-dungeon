@@ -28,8 +28,8 @@ try {
         && Array.isArray(saved.state.broken) && saved.state.broken.includes(saved.state.position)))
       && Array.isArray(saved.state.opened) && Array.isArray(saved.state.choices)) {
     state = { ...state, ...saved.state };
-    if (!Number.isSafeInteger(state.stageScore) || state.stageScore < 0) state.stageScore = 0;
-    if (!Number.isSafeInteger(state.totalScore) || state.totalScore < state.stageScore) state.totalScore = state.stageScore;
+    if (!Number.isSafeInteger(state.stageScore)) state.stageScore = 0;
+    if (!Number.isSafeInteger(state.totalScore)) state.totalScore = state.stageScore;
     if (validLocale(saved.locale)) locale = saved.locale;
   } else if (!saved) {
     const old = JSON.parse(localStorage.getItem('kana-dungeon:v1'));
@@ -58,6 +58,8 @@ const hands = ['✊','✋','✌'];
 const handKeys = ['rockHand','paperHand','scissorsHand'];
 let audioRequest = 0;
 let selectedChoice = 0;
+let battleScanTimer;
+let litChoice = 0;
 let panel = '';
 let previousFocus;
 let feedback = '';
@@ -71,8 +73,8 @@ function save() {
     saveError = false;
   } catch { saveError = true; }
 }
-function score(amount) {
-  const result = addPoints(state.stageScore, state.totalScore, amount);
+function score(amount, allowDebt = false) {
+  const result = addPoints(state.stageScore, state.totalScore, amount, allowDebt);
   state.stageScore = result.stageScore;
   state.totalScore = result.totalScore;
   scoreChange = result.change;
@@ -124,10 +126,40 @@ function listen(item = question(), phrase = false) {
   if (voice.volume === 0) showAudioHint();
   else void voice.play().catch(showAudioHint);
 }
+function isMonster(gate = encounter()) {
+  return Boolean(gate && !gate.wall && !gate.roman && !gate.minigame);
+}
+function stopBattleScan() {
+  clearTimeout(battleScanTimer);
+  battleScanTimer = undefined;
+}
+function startBattleScan() {
+  stopBattleScan();
+  litChoice = 0;
+  let turns = 0;
+  function tick() {
+    const cards = $('event-content').querySelectorAll('.battle-choices .choice');
+    if (!cards.length) return;
+    if (!document.hidden) {
+      litChoice = (litChoice + 1) % cards.length;
+      cards.forEach((card, index) => { card.dataset.lit = String(index === litChoice); });
+      turns++;
+    }
+    schedule();
+  }
+  function schedule() {
+    const cycle = Math.floor(turns / 3);
+    battleScanTimer = setTimeout(tick, Math.max(420, 1050 - state.stage * 50 - cycle * 75));
+  }
+  schedule();
+}
 function openPanel(name) {
+  stopBattleScan();
   panel = name;
-  const gate = encounter();
-  setBattleMode(name === 'question' && Boolean(gate && !gate.wall && !gate.roman));
+  const monsterQuestion = name === 'question' && isMonster();
+  if (monsterQuestion) startBattleScan();
+  setBattleMode(monsterQuestion);
+  $('event').classList.toggle('battle-dialog', monsterQuestion);
   if (!$('event').open) {
     previousFocus = document.activeElement;
     renderPanel();
@@ -139,6 +171,7 @@ function openPanel(name) {
   if (name === 'result') $('event-content').querySelector('.primary')?.focus();
 }
 function closePanel() {
+  stopBattleScan();
   if (panel === 'result') stopEffect('applause');
   clearTimeout(retryTimer);
   ++audioRequest;
@@ -238,9 +271,10 @@ function choose(char) {
   const item = question();
   if (char !== item.answer) {
     state.attempts++;
-    score(points.miss);
+    const monster = isMonster();
+    score(points.miss, monster);
     scoreDisplay();
-    feedback = 'tryAgain';
+    feedback = monster ? 'battleMiss' : 'tryAgain';
     effect('retry');
     save();
     renderPanel();
@@ -460,6 +494,7 @@ function renderPanel() {
   } else if (panel === 'question') {
     const gate = encounter();
     const roman = gate?.roman;
+    const monster = isMonster(gate);
     title.textContent = t(roman ? 'kanaRock' : gate?.wall ? 'crackedWall' : gate?.surprise ? 'surprise' : 'question');
     if (roman) {
       icon.classList.add('kana-rock-icon');
@@ -469,7 +504,7 @@ function renderPanel() {
     } else if (gate?.wall) {
       icon.classList.add('cracked-wall-icon');
     } else {
-      icon.classList.add('forest-spirit');
+      icon.classList.add('forest-spirit','battle-monster');
       if (gate?.surprise) icon.classList.add('spirit-surprise');
     }
     note.textContent = feedback ? t(roman ? 'rockRetry' : feedback) : t(roman ? 'rockChoose' : gate?.wall ? 'wallListen' : 'choose');
@@ -479,12 +514,15 @@ function renderPanel() {
       note.append(hint);
     }
     const choices = document.createElement('div');
-    choices.className = 'choices';
+    choices.className = monster ? 'choices battle-choices' : 'choices';
     state.choices.forEach((char, index) => {
       const choice = button(char, 'choice', () => choose(char));
       choice.lang = 'ja';
       if (gate?.wall) choice.dataset.hammer = String(index);
-      else choice.dataset.spirit = String(index);
+      else if (monster) {
+        choice.dataset.weapon = String(index);
+        choice.dataset.lit = String(index === litChoice);
+      } else choice.dataset.spirit = String(index);
       choice.title = String(index + 1);
       choice.dataset.selected = String(index === selectedChoice);
       choice.onfocus = () => {
@@ -495,9 +533,9 @@ function renderPanel() {
     });
     const controls = document.createElement('small');
     controls.className = 'keyboard-hint';
-    controls.textContent = t('choiceKeys');
+    controls.textContent = t(monster ? 'battleKeys' : 'choiceKeys');
     if (!roman && !gate?.wall) actions.append(phraseLine(question(), false));
-    if (!roman) actions.append(button('♫ ' + t('listen'), 'secondary', () => listen()));
+    if (!roman && !monster) actions.append(button('♫ ' + t('listen'), 'secondary', () => listen()));
     actions.append(choices, controls,
       button(t('back'), 'quiet', () => { closePanel(); render(); }));
   } else if (panel === 'answer') {
@@ -568,7 +606,11 @@ function renderPanel() {
 }
 function render() {
   document.documentElement.lang = locale;
-  $('language').value = locale;
+  $('language').setAttribute('aria-label', t('language'));
+  $('language-label').textContent = t('language');
+  for (const flag of $('language').querySelectorAll('button')) {
+    flag.setAttribute('aria-pressed', String(flag.dataset.locale === locale));
+  }
   $('audio-label').textContent = '♫ ' + t('audio');
   for (const channel of ['music','effects','voice']) $(channel + '-label').textContent = t(channel);
   $('chapter').textContent = t('chapter');
@@ -637,8 +679,18 @@ function render() {
   renderPanel();
 }
 
-$('language').replaceChildren(...languages.map(([code, name]) => new Option(name, code)));
-$('language').onchange = ({target}) => { locale = target.value; save(); render(); };
+const flagIcons = ['🇬🇧','🇻🇳','🇹🇭','🇲🇾','🇮🇩','🇪🇸','🇯🇵'];
+$('language').replaceChildren(...languages.map(([code, name], index) => {
+  const flag = button(flagIcons[index], 'language-flag', () => {
+    locale = code;
+    save();
+    render();
+  });
+  flag.dataset.locale = code;
+  flag.title = name;
+  flag.setAttribute('aria-label', name);
+  return flag;
+}));
 $('begin').onclick = () => {
   startMusic();
   if (state.open) { nextStage(); return; }
@@ -686,7 +738,11 @@ document.addEventListener('keydown', event => {
       const selected = document.activeElement;
       if (!selected.matches('#event-content button:not(:disabled)')) return;
       event.preventDefault();
-      if (!event.repeat) selected.click();
+      if (!event.repeat) {
+        const lit = selected.matches('.battle-choices .choice') &&
+          $('event-content').querySelector('.battle-choices [data-lit=true]');
+        (lit || selected).click();
+      }
     } else if ((panel === 'question' || (panel === 'minigame' && !round)) && /^[1-3]$/.test(event.key)) {
       event.preventDefault();
       if (!event.repeat) $('event-content').querySelectorAll('.choice')[Number(event.key) - 1]?.click();

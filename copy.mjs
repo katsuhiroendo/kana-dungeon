@@ -112,3 +112,28 @@ languages.forEach(([code], index) => {
   const [stageScore,totalScore,scoreRules,scoreGuide] = scoreCopy[index];
   Object.assign(copy[code], {stageScore,totalScore,scoreRules,scoreGuide});
 });
+
+const battleControls = [
+  'Press Space while your letter is lit, or tap a card.',
+  'Nhấn phím cách khi chữ cần chọn sáng lên, hoặc chạm vào thẻ.',
+  'กดปุ่มเว้นวรรคเมื่อตัวอักษรที่ต้องการสว่าง หรือแตะการ์ด',
+  'Tekan Ruang apabila huruf menyala, atau ketik kad.',
+  'Tekan Spasi saat huruf menyala, atau ketuk kartu.',
+  'Pulsa Espacio cuando se ilumine tu letra, o toca una carta.',
+  'もじが ひかった ときに スペース！ カードを タップしても えらべるよ。'
+];
+languages.forEach(([code], index) => { copy[code].battleKeys = battleControls[index]; });
+
+const battleExtras = [
+  ['Language','The monster dodged! Listen and try again.'],
+  ['Ngôn ngữ','Quái vật đã né! Hãy nghe rồi thử lại.'],
+  ['ภาษา','มอนสเตอร์หลบได้! ฟังแล้วลองใหม่'],
+  ['Bahasa','Raksasa mengelak! Dengar dan cuba lagi.'],
+  ['Bahasa','Monster menghindar! Dengarkan dan coba lagi.'],
+  ['Idioma','¡El monstruo esquivó el ataque! Escucha e inténtalo otra vez.'],
+  ['げんご','モンスターに よけられた！ おとを きいて もういちど。']
+];
+languages.forEach(([code], index) => {
+  const [language,battleMiss] = battleExtras[index];
+  Object.assign(copy[code], {language,battleMiss});
+});

@@ -377,3 +377,113 @@ dialog {
   .layout {padding-top:19px;}
   .score-cell strong {font-size:1.55rem;}
 }
+.choice[data-weapon="0"] {--choice-art:url(assets/weapon-sword.webp);}
+.choice[data-weapon="1"] {--choice-art:url(assets/weapon-bow.webp);}
+.choice[data-weapon="2"] {--choice-art:url(assets/weapon-staff.webp);}
+.battle-choices .choice {
+  background:linear-gradient(155deg,#243d36,#192c28 70%);
+  border-color:#ae8852;
+}
+#event .battle-choices .choice:focus:not([data-lit=true]) {
+  outline:none;
+}
+#event .battle-choices .choice[data-lit=true] {
+  background:radial-gradient(ellipse at 50% 20%,#fff6bd,#fdb742 40%,#aa4520 100%);
+  color:#281612;
+  border-color:#ffdd7a;
+  outline:2px solid #ffe29a;outline-offset:2px;
+  box-shadow:0 0 19px #ffa525e8,inset 0 0 14px #ffffbeb3;
+}
+.battle-choices .choice[data-lit=true]::before {filter:drop-shadow(0 0 6px #ffd968);}
+.header-controls {flex-wrap:wrap;justify-content:flex-end;}
+.language {gap:6px;font-size:.72rem;color:#ffe7a7;font-weight:800;}
+#language {display:flex;gap:4px;}
+.language-flag {
+  width:36px;min-height:35px;padding:0;
+  border:1px solid #ba8e57;border-radius:4px;color:#fff0c2;background:#30262c;
+  font:1.15rem/1 "Apple Color Emoji","Segoe UI Emoji",sans-serif;
+}
+.language-flag[aria-pressed=true] {
+  background:#6f4929;border-color:#ffe492;
+  box-shadow:0 0 8px #ffc95f8a,inset 0 0 0 1px #a96b3e;
+}
+@media(max-width:630px) {
+  header {flex-wrap:wrap;}
+  .header-controls {flex:1;justify-content:space-between;}
+  .language {margin-left:auto;padding:0;}
+}
+@media(max-width:460px) {
+  .header-controls {flex-basis:100%;}
+  #language {gap:2px;}
+  .language-flag {width:clamp(24px,7.3vw,32px);min-height:32px;font-size:1rem;}
+  #language-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+}
+#event.battle-dialog {
+  isolation:isolate;
+  border-color:#ffbe69;
+  background:
+    radial-gradient(ellipse at 50% 0%,#9c351f 0%,transparent 57%),
+    radial-gradient(ellipse at 5% 72%,#542381 0%,transparent 60%),
+    radial-gradient(ellipse at 82% 65%,#7f281e 0%,transparent 54%),
+    #21112d;
+  box-shadow:inset 0 0 35px #f55314a6,0 0 27px #df5c378c,0 22px 65px #000b;
+}
+#event.battle-dialog #event-content {position:relative;z-index:1;}
+#event.battle-dialog::before,#event.battle-dialog::after {
+  content:"";position:absolute;pointer-events:none;
+}
+#event.battle-dialog::before {
+  inset:0;border-radius:inherit;
+  background:
+    radial-gradient(ellipse at 10% 0%,#f9b7309e,transparent 62%),
+    radial-gradient(ellipse at 90% 45%,#c550ff8c,transparent 64%),
+    repeating-linear-gradient(115deg,transparent 0 9px,#ffd28222 10px 12px,transparent 14px 21px);
+  opacity:.5;
+}
+#event.battle-dialog::after {
+  top:3%;right:1%;width:36%;height:55%;
+  background:linear-gradient(160deg,#fff4b2,#ffba4c,#ab60fa);
+  clip-path:polygon(53% 0,25% 38%,53% 37%,30% 66%,49% 64%,10% 100%,32% 59%,21% 60%,43% 46%,11% 49%,42% 0);
+  opacity:.22;
+}
+.battle-monster {width:80px;filter:drop-shadow(0 0 13px #e98aff);}
+@media(prefers-reduced-motion:no-preference) {
+  #event.battle-dialog::before {animation:storm-surge 3.2s ease-in-out infinite alternate;}
+  #event.battle-dialog::after {animation:storm-lightning 3.2s ease-in-out infinite;}
+  .forest-spirit.battle-monster {animation:monster-lunge 1.65s cubic-bezier(.32,.08,.52,.95) infinite;}
+  @keyframes storm-surge {
+    from {opacity:.27;background-position:0 0,0 0,0 0;}
+    to {opacity:.86;background-position:24px -10px,-35px 12px,39px 0;}
+  }
+  @keyframes storm-lightning {
+    0%,100% {opacity:.16;}
+    27% {opacity:.81;transform:translate(-8px,3px);}
+    48% {opacity:.25;}
+    75% {opacity:.56;transform:translate(6px,-3px);}
+  }
+  @keyframes monster-lunge {
+    0%,100% {transform:translate(0,0) rotate(-7deg) scale(.94);}
+    28% {transform:translate(-20px,-9px) rotate(-17deg) scale(1.08);}
+    50% {transform:translate(16px,6px) rotate(15deg) scale(1.21);}
+    73% {transform:translate(-4px,-10px) rotate(4deg) scale(1);}
+  }
+}
+.kana-rock-icon:not(.rock-shattered) {
+  width:120px;aspect-ratio:1.4;border:0;box-shadow:none;border-radius:0;
+  background:transparent url(assets/kana-rock.webp) center / contain no-repeat;
+  color:#fff2ba;text-shadow:0 2px #202320;
+}
+.tile[data-kind=kanaRock] {
+  background:#334631 url(assets/kana-rock.webp) center / contain no-repeat;
+  text-shadow:0 2px #242b20;
+}
+@media(max-height:560px) {
+  #event.battle-dialog {padding:12px 16px;}
+  .battle-dialog .battle-monster {width:58px;}
+  .battle-dialog h2 {margin:4px 0;}
+  .battle-dialog #event-content > p {margin:4px 0 8px;}
+  .battle-dialog .event-actions {gap:5px;}
+  .battle-dialog .phrase {margin:3px 0 7px;}
+  .battle-dialog .choice {min-height:90px;padding-top:47px;}
+  .battle-dialog .choice::before {inset:4px 5px 39px;}
+}
