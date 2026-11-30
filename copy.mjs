@@ -70,3 +70,17 @@ const gameCopy = [
 languages.forEach(([code], index) => {
   for (const [i,key] of gameKeys.entries()) copy[code][key] = gameCopy[index][i];
 });
+
+const riverCopy = [
+  ['River crossing','Pick a stepping stone. Only one will hold you.'],
+  ['Qua sông','Chọn một hòn đá để bước lên. Chỉ có một hòn đá chắc chắn.'],
+  ['ข้ามแม่น้ำ','เลือกหินสำหรับเหยียบ มีเพียงก้อนเดียวที่รับน้ำหนักได้'],
+  ['Menyeberangi sungai','Pilih batu pijakan. Hanya satu batu cukup kukuh.'],
+  ['Menyeberangi sungai','Pilih batu pijakan. Hanya satu yang cukup kokoh.'],
+  ['Cruce del río','Elige una piedra para cruzar. Solo una aguantará tu peso.'],
+  ['かわの とびいし','いしを ひとつ えらぼう。しずまない いしは ひとつだけ。']
+];
+languages.forEach(([code], index) => {
+  const [riverCrossing,riverCrossingHelp] = riverCopy[index];
+  Object.assign(copy[code], {riverCrossing,riverCrossingHelp});
+});

@@ -48,6 +48,7 @@ const question = () => questions[encounter()?.question ?? 0];
 let lastAnswer;
 let lastEncounter;
 let round;
+let retryTimer;
 let ladderBoard;
 const hands = ['✊','✋','✌'];
 const handKeys = ['rockHand','paperHand','scissorsHand'];
@@ -108,6 +109,7 @@ function openPanel(name) {
   if (name === 'result') $('event-content').querySelector('.primary')?.focus();
 }
 function closePanel() {
+  clearTimeout(retryTimer);
   ++audioRequest;
   $('voice').pause();
   panel = '';
@@ -252,7 +254,15 @@ function playRound(game, choice) {
     save();
   }
   renderPanel();
-  $('event-content').querySelector('.primary')?.focus();
+  $('event-content').querySelector(round.win ? '.primary' : '.quiet')?.focus();
+  if (!round.win) {
+    retryTimer = setTimeout(() => {
+      round = null;
+      ladderBoard = makeLadder();
+      renderPanel();
+      focusChoice(0);
+    }, 1450);
+  }
 }
 function ladderView(result) {
   const ladder = document.createElement('div');
@@ -304,6 +314,8 @@ function renderMinigame(title, icon, note, actions) {
   }
   const choices = document.createElement('div');
   choices.className = 'choices minigame-choices';
+  const river = game === 'riverCrossing';
+  if (river) choices.classList.add('river-stones');
   const names = game === 'roulette' ? symbols : game === 'rps' ? hands : ['1','2','3'];
   names.forEach((name,index) => {
     const option = button(name,'choice',() => playRound(game,index));
@@ -317,6 +329,10 @@ function renderMinigame(title, icon, note, actions) {
     if (round && index === round.choice) option.classList.add('round-pick');
     if (round && game === 'draw') option.textContent = index === round.prize ? '★' : '–';
     if (round && game === 'ladder') option.textContent = index === round.prize ? '★' : String(index + 1);
+    if (round && river) {
+      if (index === round.prize) option.classList.add('safe-stone');
+      else if (index === round.choice) option.classList.add('sinking-stone');
+    }
     choices.append(option);
   });
   actions.append(choices);
@@ -328,20 +344,14 @@ function renderMinigame(title, icon, note, actions) {
       : game === 'ladder' ? (round.choice + 1) + ' → ' + (round.destination + 1) + ' / ★ ' + (round.prize + 1)
       : '★ ' + (round.prize + 1);
     result.textContent = t('gameResult') + ' · ' + detail;
-    actions.append(result,button(t(round.win ? 'back' : 'reset'), 'primary', () => {
-      if (round.win) {
-        state.encounter = null;
-        save();
-        closePanel();
-        feedback = 'gameWin';
-        render();
-        focusCell(state.position);
-      } else {
-        round = null;
-        ladderBoard = makeLadder();
-        renderPanel();
-        focusChoice(0);
-      }
+    actions.append(result);
+    if (round.win) actions.append(button(t('back'), 'primary', () => {
+      state.encounter = null;
+      save();
+      closePanel();
+      feedback = 'gameWin';
+      render();
+      focusCell(state.position);
     }));
   } else {
     const controls = document.createElement('small');

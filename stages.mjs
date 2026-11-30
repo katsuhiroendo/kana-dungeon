@@ -135,6 +135,13 @@ function buildMaze(size, stage) {
     cells[cell] = 'G';
     gates.push({cell, minigame, landmark: minigame === 'roulette' || minigame === 'rps' ? 'mountain' : 'village'});
   }
+  if (stage === 2 || stage === 4) {
+    const river = locations.find(cell => cells[cell] === '.');
+    if (river !== undefined) {
+      cells[river] = 'G';
+      gates.push({cell:river, minigame:'riverCrossing', landmark:'river'});
+    }
+  }
   return {size, start, chest, cells, gates, ...scenery};
 }
 
