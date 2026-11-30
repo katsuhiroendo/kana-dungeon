@@ -100,6 +100,62 @@ async function initSession() {
   }
 }
 
+const DEFAULT_ADVENTURERS = {
+  hiragana: [
+    { name: 'Taro (Hero)', nameJa: '勇者タロウ', course: 'hiragana', stage: 4, score: 2450 },
+    { name: 'Hana (Mage)', nameJa: '魔法使いハナ', course: 'hiragana', stage: 3, score: 1820 },
+    { name: 'Ken (Fighter)', nameJa: '剣士ケン', course: 'hiragana', stage: 2, score: 1250 },
+  ],
+  katakana: [
+    { name: 'Leon (Knight)', nameJa: '騎士レオン', course: 'katakana', stage: 4, score: 2600 },
+    { name: 'Sara (Archer)', nameJa: '射手サラ', course: 'katakana', stage: 3, score: 1950 },
+    { name: 'Locke (Rogue)', nameJa: '盗賊ロック', course: 'katakana', stage: 2, score: 1300 },
+  ],
+  n5: [
+    { name: 'Ryu (Samurai)', nameJa: '侍リュウ', course: 'n5', stage: 4, score: 2800 },
+    { name: 'Kage (Ninja)', nameJa: '忍者カゲ', course: 'n5', stage: 3, score: 2100 },
+    { name: 'Ren (Monk)', nameJa: '修験者レン', course: 'n5', stage: 2, score: 1400 },
+  ],
+  n4: [
+    { name: 'Masamune (General)', nameJa: '将軍マサムネ', course: 'n4', stage: 4, score: 3200 },
+    { name: 'Komei (Tactician)', nameJa: '軍師コウメイ', course: 'n4', stage: 3, score: 2500 },
+    { name: 'Musashi (Master)', nameJa: '剣豪ムサシ', course: 'n4', stage: 2, score: 1600 },
+  ],
+};
+
+function getDisplayTop3(rawTop3 = [], targetCourse = course) {
+  const fallbackList = DEFAULT_ADVENTURERS[targetCourse] || DEFAULT_ADVENTURERS.hiragana;
+  const isJa = locale === 'ja';
+
+  const realEntries = (Array.isArray(rawTop3) ? rawTop3 : []).map(item => ({
+    name: item.name || 'Adventurer',
+    course: item.course || targetCourse,
+    stage: typeof item.stage === 'number' ? item.stage : 0,
+    score: Number(item.score) || 0,
+    isMe: !!item.isMe,
+    isDefault: false
+  }));
+
+  const defaultEntries = fallbackList.map(item => ({
+    name: isJa ? item.nameJa : item.name,
+    course: item.course,
+    stage: item.stage,
+    score: item.score,
+    isMe: false,
+    isDefault: true
+  }));
+
+  const combined = [...realEntries, ...defaultEntries].sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return a.isDefault ? 1 : -1;
+  });
+
+  return combined.slice(0, 3).map((item, idx) => ({
+    ...item,
+    rank: idx + 1
+  }));
+}
+
 function readLocalRanking() {
   try {
     const data = JSON.parse(localStorage.getItem(localRankingKey));
@@ -147,6 +203,18 @@ async function fetchTop3(targetCourse = course) {
     score: r.score,
     isMe: session?.uid ? r.uid === session.uid : false
   }));
+
+  if (!studioMyBest && localList.length > 0) {
+    const myBestLocal = localList.find(r => session?.uid ? r.uid === session.uid : true);
+    if (myBestLocal) {
+      studioMyBest = {
+        score: myBestLocal.score,
+        stage: myBestLocal.stage,
+        course: myBestLocal.course
+      };
+    }
+  }
+
   return { top3: studioTop3, myBest: studioMyBest };
 }
 
@@ -204,44 +272,38 @@ async function showRankingDialog(targetCourse = course, onContinue = null, isEnd
 
   const format = new Intl.NumberFormat(locale);
   const medals = ['🥇', '🥈', '🥉'];
+  const displayList = getDisplayTop3(studioTop3, targetCourse);
 
-  if (!studioTop3 || studioTop3.length === 0) {
-    const empty = document.createElement('p');
-    empty.className = 'ranking-empty';
-    empty.textContent = t('noRecord');
-    rowsContainer.append(empty);
-  } else {
-    studioTop3.forEach(item => {
-      const row = document.createElement('div');
-      row.className = `ranking-row rank-${item.rank}` + (item.isMe ? ' is-me' : '');
+  displayList.forEach(item => {
+    const row = document.createElement('div');
+    row.className = `ranking-row rank-${item.rank}` + (item.isMe ? ' is-me' : '');
 
-      const badge = document.createElement('span');
-      badge.className = 'rank-badge';
-      badge.textContent = `${medals[item.rank - 1] || ''} ${item.rank}`;
+    const badge = document.createElement('span');
+    badge.className = 'rank-badge';
+    badge.textContent = `${medals[item.rank - 1] || ''} ${item.rank}`;
 
-      const player = document.createElement('div');
-      player.className = 'rank-player';
-      const name = document.createElement('strong');
-      name.className = 'rank-name';
-      name.textContent = item.name || 'Adventurer';
+    const player = document.createElement('div');
+    player.className = 'rank-player';
+    const name = document.createElement('strong');
+    name.className = 'rank-name';
+    name.textContent = item.name || 'Adventurer';
 
-      const detail = document.createElement('span');
-      detail.className = 'rank-detail';
-      const tag = document.createElement('span');
-      tag.className = 'rank-tag';
-      tag.textContent = t(item.course || targetCourse);
-      detail.append(tag, document.createTextNode(` ${t('stageWord')} ${item.stage + 1}`));
+    const detail = document.createElement('span');
+    detail.className = 'rank-detail';
+    const tag = document.createElement('span');
+    tag.className = 'rank-tag';
+    tag.textContent = t(item.course || targetCourse);
+    detail.append(tag, document.createTextNode(` ${t('stageWord')} ${item.stage + 1}`));
 
-      player.append(name, detail);
+    player.append(name, detail);
 
-      const scoreEl = document.createElement('strong');
-      scoreEl.className = 'rank-score';
-      scoreEl.textContent = format.format(item.score);
+    const scoreEl = document.createElement('strong');
+    scoreEl.className = 'rank-score';
+    scoreEl.textContent = format.format(item.score);
 
-      row.append(badge, player, scoreEl);
-      rowsContainer.append(row);
-    });
-  }
+    row.append(badge, player, scoreEl);
+    rowsContainer.append(row);
+  });
 
   if (studioMyBest) {
     myBestContainer.hidden = false;
