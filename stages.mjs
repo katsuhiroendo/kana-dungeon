@@ -15,12 +15,48 @@ export function neighbor(cell, dy, dx, size) {
   return row >= 0 && row < size && col >= 0 && col < size ? row * size + col : -1;
 }
 
+const directions = [[0,1],[1,0],[0,-1],[-1,0]];
+const adjacent = (cell, size) => directions
+  .map(([dy, dx]) => neighbor(cell, dy, dx, size)).filter(index => index >= 0);
+
+function addScenery(cells, size, route, stage) {
+  const regions = new Map();
+  for (const [cell, kind] of cells.entries()) {
+    if (kind === '#' || kind === 'G' || regions.has(cell)) continue;
+    const pending = [cell];
+    regions.set(cell, cell);
+    for (const current of pending) {
+      for (const next of adjacent(current, size)) {
+        if (cells[next] === '#' || cells[next] === 'G' || regions.has(next)) continue;
+        regions.set(next, cell);
+        pending.push(next);
+      }
+    }
+  }
+  const nearRoute = [...new Set(route.flatMap(cell => adjacent(cell, size)))];
+  const walls = nearRoute.filter(cell => cells[cell] === '#');
+  const shortcuts = walls.filter(cell => {
+    const exits = adjacent(cell, size).filter(next => cells[next] !== '#');
+    return exits.length >= 2 && regions.has(exits[0]) &&
+      exits.every(next => regions.get(next) === regions.get(exits[0]));
+  });
+  // Keep shortcuts inside one section so they cannot bypass a question.
+  const breakables = shortcuts.slice(0, Math.min(3, stage));
+  const terrain = {};
+  const landmarks = ['river', 'mountain', 'village'];
+  const remaining = walls.filter(cell => !breakables.includes(cell));
+  for (const [i, cell] of remaining.entries()) {
+    if (i > 9) break;
+    terrain[cell] = landmarks[(Math.floor(i / 2) + stage - 1) % landmarks.length];
+  }
+  return {breakables, terrain};
+}
+
 function buildMaze(size, stage) {
   if (size === 5) {
-    return { size, start:21, chest:3, cells:[...'##.C###.###.G###.####S###'], gates:[{cell:12, question:0}] };
+    return { size, start:21, chest:3, cells:[...'##.C###.###.G###.####S###'], gates:[{cell:12, question:0}], breakables:[], terrain:{} };
   }
 
-  const directions = [[0,1],[1,0],[0,-1],[-1,0]];
   const cells = Array(size ** 2).fill('#');
   const start = size + 1;
   const parent = new Map();
@@ -59,11 +95,11 @@ function buildMaze(size, stage) {
   const gates = Array.from({length:stage}, (_, index) => {
     const cell = route[Math.floor((index + 1) * (route.length - 1) / (stage + 1))];
     cells[cell] = 'G';
-    return {cell, question:(stage + index) % questions.length};
+    return {cell, question:(stage + index) % questions.length, surprise:index % 2 === 0};
   });
   cells[start] = 'S';
   cells[chest] = 'C';
-  return {size, start, chest, cells, gates};
+  return {size, start, chest, cells, gates, ...addScenery(cells, size, route, stage)};
 }
 
 export const stages = sizes.map(buildMaze);

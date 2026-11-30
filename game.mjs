@@ -12,7 +12,7 @@ const validLocale = locale => Object.hasOwn(copy, locale);
 const language = navigator.language.split('-')[0];
 const fresh = (stage = 0) => ({
   stage, position:stages[stage].start, active:false, taught:stage !== 0,
-  opened:[], open:false, encounter:null, attempts:0, choices:[]
+  opened:[], broken:[], open:false, encounter:null, attempts:0, choices:[]
 });
 let state = fresh();
 let locale = validLocale(language) ? language : 'en';
@@ -20,7 +20,9 @@ try {
   const saved = JSON.parse(localStorage.getItem(key));
   const stage = stages[saved?.state?.stage];
   if (saved?.version === 2 && stage && Number.isInteger(saved.state.position)
-      && stage.cells[saved.state.position] && stage.cells[saved.state.position] !== '#'
+      && stage.cells[saved.state.position]
+      && (stage.cells[saved.state.position] !== '#' || (stage.breakables.includes(saved.state.position)
+        && Array.isArray(saved.state.broken) && saved.state.broken.includes(saved.state.position)))
       && Array.isArray(saved.state.opened) && Array.isArray(saved.state.choices)) {
     state = { ...state, ...saved.state };
     if (validLocale(saved.locale)) locale = saved.locale;
@@ -39,6 +41,8 @@ const maze = () => stages[state.stage];
 const question = () => questions[maze().gates.find(gate => gate.cell === state.encounter)?.question ?? 0];
 let lastAnswer;
 let audioRequest = 0;
+let selectedChoice = 0;
+let wallToBreak;
 let panel = '';
 let previousFocus;
 let feedback = '';
@@ -77,7 +81,7 @@ function listen(item = question(), phrase = false) {
       state.attempts = Math.max(2, state.attempts);
       save();
       renderPanel();
-      $('event-content').querySelector('button')?.focus();
+      focusChoice(selectedChoice);
     }
   });
 }
@@ -99,10 +103,35 @@ function closePanel() {
   $('event').close();
   if (previousFocus?.isConnected) previousFocus.focus();
 }
+function focusChoice(index) {
+  selectedChoice = index;
+  $('event-content').querySelectorAll('.choice').forEach((choice, i) => {
+    choice.dataset.selected = String(i === selectedChoice);
+    if (i === selectedChoice) choice.focus();
+  });
+}
+function breakWall() {
+  if (panel !== 'wall' || !maze().breakables.includes(wallToBreak)) return;
+  state.broken.push(wallToBreak);
+  state.position = wallToBreak;
+  wallToBreak = undefined;
+  save();
+  closePanel();
+  feedback = 'wallOpened';
+  render();
+  focusCell(state.position);
+}
 function move(index, focus = false) {
   const {cells} = maze();
-  if (!state.active || !state.taught || state.open || panel || !cells[index] || cells[index] === '#'
+  if (!state.active || !state.taught || state.open || panel || !cells[index]
       || !directions.some(([, , dy, dx]) => nextCell(state.position, dy, dx) === index)) return;
+  if (cells[index] === '#' && !state.broken.includes(index)) {
+    if (maze().breakables.includes(index)) {
+      wallToBreak = index;
+      openPanel('wall');
+    }
+    return;
+  }
   if (cells[index] === 'G' && !state.opened.includes(index)) {
     if (state.encounter !== index) {
       state.encounter = index;
@@ -113,6 +142,7 @@ function move(index, focus = false) {
     }
     feedback = '';
     openPanel('question');
+    focusChoice(0);
     listen();
     return;
   }
@@ -131,7 +161,7 @@ function choose(char) {
     feedback = 'tryAgain';
     save();
     renderPanel();
-    $('event-content').querySelector('button').focus();
+    focusChoice(selectedChoice);
     listen();
     return;
   }
@@ -196,8 +226,10 @@ function renderPanel() {
       focusCell(state.position);
     }));
   } else if (panel === 'question') {
-    title.textContent = t('question');
+    const surprise = maze().gates.some(gate => gate.cell === state.encounter && gate.surprise);
+    title.textContent = t(surprise ? 'surprise' : 'question');
     icon.classList.add('forest-spirit');
+    if (surprise) icon.classList.add('spirit-surprise');
     note.textContent = feedback ? t(feedback) : t('choose');
     if (state.attempts >= 2) {
       const hint = document.createElement('strong');
@@ -211,10 +243,24 @@ function renderPanel() {
       choice.lang = 'ja';
       choice.dataset.spirit = String(index);
       choice.title = String(index + 1);
+      choice.dataset.selected = String(index === selectedChoice);
+      choice.onfocus = () => {
+        selectedChoice = index;
+        Array.from(choices.children).forEach((option, i) => { option.dataset.selected = String(i === index); });
+      };
       choices.append(choice);
     });
-    actions.append(phraseLine(question(), false), button('♫ ' + t('listen'), 'secondary', () => listen()), choices,
+    const controls = document.createElement('small');
+    controls.className = 'keyboard-hint';
+    controls.textContent = t('choiceKeys');
+    actions.append(phraseLine(question(), false), button('♫ ' + t('listen'), 'secondary', () => listen()), choices, controls,
       button(t('back'), 'quiet', () => { closePanel(); render(); }));
+  } else if (panel === 'wall') {
+    title.textContent = t('crackedWall');
+    icon.classList.add('cracked-wall-icon');
+    note.textContent = t('wallQuestion');
+    actions.append(button(t('breakWall'), 'primary', breakWall),
+      button(t('back'), 'quiet', () => { closePanel(); render(); focusCell(state.position); }));
   } else if (panel === 'answer') {
     title.textContent = t('correct');
     icon.classList.add('forest-spirit','spirit-cleared');
@@ -254,7 +300,7 @@ function render() {
   $('chapter').textContent = t('chapter');
   $('title').textContent = t('title');
   $('description').textContent = t('description');
-  const {cells, size, gates, chest} = maze();
+  const {cells, size, gates, chest, terrain, breakables} = maze();
   $('map-title').textContent = t('map') + ' · ' + (state.stage + 1) + ' / ' + stages.length + ' · ' + size + '×' + size;
   $('begin').textContent = t(state.open ? (state.stage === stages.length - 1 ? 'reset' : 'next') : state.active ? 'resume' : 'begin') + '  →';
   $('progress').textContent = '✦  ' + state.opened.length + ' / ' + gates.length + '   ·   ' + t('chest') + ' ' + (state.open ? '1 / 1' : '0 / 1');
@@ -269,10 +315,22 @@ function render() {
   const indices = Array.from({length:visible ** 2}, (_, i) => (row + Math.floor(i / visible)) * size + col + i % visible);
   $('maze').replaceChildren(...indices.map(index => {
     const cell = cells[index];
-    if (cell === '#') {
+    if (cell === '#' && !state.broken.includes(index)) {
+      if (breakables.includes(index)) {
+        const wall = button('', 'wall breakable', () => move(index, true));
+        wall.dataset.cell = index;
+        wall.disabled = !state.active || state.open || !adjacent.includes(index);
+        wall.setAttribute('aria-label', t('crackedWall'));
+        return wall;
+      }
       const wall = document.createElement('span');
       wall.className = 'wall';
-      wall.setAttribute('aria-hidden','true');
+      if (terrain[index]) {
+        wall.dataset.terrain = terrain[index];
+        wall.setAttribute('role','img');
+        wall.setAttribute('aria-label', t(terrain[index]));
+        wall.title = t(terrain[index]);
+      } else wall.setAttribute('aria-hidden','true');
       return wall;
     }
     const current = state.position === index;
@@ -280,7 +338,7 @@ function render() {
       if (current && index === chest && !state.open) openPanel('chest');
       else move(index, true);
     });
-    const label = cell === 'G' && !state.opened.includes(index) ? 'gate' : cell === 'C' ? 'chest' : 'empty';
+    const label = cell === 'G' && !state.opened.includes(index) && !gates.find(gate => gate.cell === index)?.surprise ? 'gate' : cell === 'C' ? 'chest' : 'empty';
     tile.setAttribute('aria-label', t(current ? 'location' : label));
     tile.dataset.kind = label;
     tile.dataset.cell = index;
@@ -293,7 +351,7 @@ function render() {
     const target = nextCell(state.position, dy, dx);
     const control = button(glyph, 'direction', () => move(target));
     control.setAttribute('aria-label',t(name));
-    control.disabled = !state.active || !state.taught || state.open || !cells[target] || cells[target] === '#';
+    control.disabled = !state.active || !state.taught || state.open || !cells[target] || (cells[target] === '#' && !state.broken.includes(target) && !breakables.includes(target));
     return control;
   }));
   renderPanel();
@@ -310,15 +368,25 @@ $('begin').onclick = () => {
   else if (state.position === maze().chest) openPanel('chest');
   else if (state.encounter !== null && directions.some(([, , dy, dx]) => nextCell(state.position, dy, dx) === state.encounter)) {
     openPanel('question');
+    focusChoice(0);
     listen();
   } else focusCell(state.position);
 };
 $('event').addEventListener('cancel', event => { event.preventDefault(); closePanel(); render(); });
 document.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.target.tagName === 'SELECT') return;
-  if (panel === 'question' && /^[1-3]$/.test(event.key)) {
-    event.preventDefault();
-    choose(state.choices[Number(event.key) - 1]);
+  if (panel === 'question') {
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) {
+      event.preventDefault();
+      const delta = ['ArrowLeft','ArrowUp'].includes(event.key) ? -1 : 1;
+      focusChoice((selectedChoice + delta + state.choices.length) % state.choices.length);
+    } else if (/^[1-3]$/.test(event.key)) {
+      event.preventDefault();
+      if (!event.repeat) choose(state.choices[Number(event.key) - 1]);
+    } else if (event.code === 'Space' && event.target.matches('.choice')) {
+      event.preventDefault();
+      if (!event.repeat) choose(state.choices[selectedChoice]);
+    }
     return;
   }
   if (panel) return;
