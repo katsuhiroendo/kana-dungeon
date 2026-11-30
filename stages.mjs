@@ -72,15 +72,35 @@ function addScenery(cells, size, route, stage) {
   return {breakables, terrain};
 }
 
-function buildMaze(size, stage) {
+function orientMaze(maze, variant) {
+  const {size} = maze;
+  function orient(index) {
+    let y = Math.floor(index / size);
+    let x = index % size;
+    if (variant >= 4) x = size - 1 - x;
+    for (let turn = 0; turn < variant % 4; turn++) [y,x] = [x,size - 1 - y];
+    return y * size + x;
+  }
+  const cells = Array(maze.cells.length);
+  for (const [index, tile] of maze.cells.entries()) cells[orient(index)] = tile;
+  return {
+    ...maze, cells, start:orient(maze.start), chest:orient(maze.chest),
+    gates:maze.gates.map(gate => ({...gate, cell:orient(gate.cell)})),
+    breakables:maze.breakables.map(orient),
+    terrain:Object.fromEntries(Object.entries(maze.terrain).map(([index, place]) => [orient(Number(index)), place])),
+  };
+}
+
+function buildMaze(size, stage, layoutSeed) {
   if (size === 5) {
-    return { size, start:21, chest:3, cells:[...'##.C###.###.G###.####S###'], gates:[{cell:12, question:0}], breakables:[], terrain:{}, wallQuestions:[] };
+    return {size, start:21, chest:3, cells:[...'##.C###.###.G###.####S###'],
+      gates:[{cell:12, question:0}], breakables:[], terrain:{}, wallQuestions:[]};
   }
 
   const cells = Array(size ** 2).fill('#');
   const start = size + 1;
   const parent = new Map();
-  let seed = size * 3667;
+  let seed = layoutSeed ?? size * 3667;
   function random(max) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return Math.floor(seed / 2 ** 32 * max);
@@ -159,4 +179,53 @@ function buildMaze(size, stage) {
   return {size, start, chest, cells, gates, ...scenery, wallQuestions:wallQuestions[stage]};
 }
 
-export const stages = sizes.map(buildMaze);
+export const stages = sizes.map((size, stage) => buildMaze(size, stage));
+
+function walkDistances(maze, blocked, shortcuts = new Set(maze.breakables)) {
+  const distances = new Map([[maze.start, 0]]);
+  const queue = [maze.start];
+  for (const cell of queue) {
+    for (const next of adjacent(cell, maze.size)) {
+      if (next === blocked || distances.has(next) || (maze.cells[next] === '#' && !shortcuts.has(next))) continue;
+      distances.set(next, distances.get(cell) + 1);
+      queue.push(next);
+    }
+  }
+  return distances;
+}
+
+function fitsStage(candidate, original) {
+  if (candidate.gates.length !== original.gates.length ||
+      candidate.breakables.length !== original.breakables.length) return false;
+  const events = maze => maze.gates.map(gate => gate.minigame ?? gate.roman ?? 'battle').sort().join('|');
+  if (events(candidate) !== events(original)) return false;
+  const shortcuts = new Set(candidate.breakables);
+  const distances = walkDistances(candidate, -1, shortcuts);
+  if (!distances.has(candidate.chest) || candidate.breakables.some(cell => !distances.has(cell))) return false;
+  const target = walkDistances(original, -1, new Set()).get(original.chest);
+  const length = walkDistances(candidate, -1, new Set()).get(candidate.chest);
+  if (Math.abs(length - target) > 2 || distances.get(candidate.chest) < target - 4) return false;
+  return candidate.gates.every(gate => !walkDistances(candidate, gate.cell, shortcuts).has(candidate.chest));
+}
+
+const generatedStages = new Map();
+
+export function mazeForStage(stage, adventureSeed) {
+  if (!Number.isInteger(adventureSeed) || adventureSeed < 0 || adventureSeed > 0xffffffff) return stages[stage];
+  const key = adventureSeed + ':' + stage;
+  if (generatedStages.has(key)) return generatedStages.get(key);
+  const original = stages[stage];
+  let chosen = original;
+  for (let attempt = 0; stage > 0 && attempt < 24; attempt++) {
+    const seed = (adventureSeed ^ Math.imul(stage + 1, 0x9e3779b9) ^ Math.imul(attempt + 1, 0x85ebca6b)) >>> 0;
+    const candidate = buildMaze(original.size, stage, seed);
+    if (fitsStage(candidate, original)) {
+      chosen = candidate;
+      break;
+    }
+  }
+  if (generatedStages.size >= 32) generatedStages.delete(generatedStages.keys().next().value);
+  const oriented = orientMaze(chosen, Math.imul(adventureSeed, 0x9e3779b9) >>> 29);
+  generatedStages.set(key, oriented);
+  return oriented;
+}

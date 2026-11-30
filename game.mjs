@@ -1,7 +1,7 @@
 import { copy, languages } from './copy.mjs?v=battle-win';
 import { addPoints, chestPoints, chestRange, minigamePoints, minigameRange, monsterPoints, monsterRange, points } from './scoring.mjs?v=battle-win';
-import { neighbor, stages } from './stages.mjs?v=questions';
-import { battleQuestionOrder, courseQuestion, courses } from './courses.mjs?v=battle-shuffle';
+import { mazeForStage, neighbor, stages } from './stages.mjs?v=random-maze';
+import { battleQuestionOrder, courseQuestion, courses } from './courses.mjs?v=random-maze';
 import { duckMusic, effect, pauseGameAudio, setBattleMode, setCinematicMode, setVolume, startMusic, stopEffect, volume } from './audio.mjs?v=courses';
 import { ladderDestination, makeLadder, resolveRound, symbols } from './minigames.mjs';
 
@@ -14,8 +14,8 @@ const directions = [
 const keyboard = {ArrowUp:'up', w:'up', ArrowLeft:'left', a:'left', ArrowDown:'down', s:'down', ArrowRight:'right', d:'right'};
 const validLocale = locale => Object.hasOwn(copy, locale);
 const language = navigator.language.split('-')[0];
-const fresh = (stage = 0) => ({
-  stage, position:stages[stage].start, active:false, taught:stage !== 0,
+const fresh = (stage = 0, mazeSeed) => ({
+  stage, mazeSeed, position:mazeForStage(stage, mazeSeed).start, active:false, taught:stage !== 0,
   stageScore:0, totalScore:0, opened:[], broken:[], open:false, encounter:null, attempts:0, choices:[]
 });
 const requestedCourse = new URLSearchParams(location.search).get('course');
@@ -27,7 +27,8 @@ function loadProgress(id, restoreLocale = false) {
   const originalOrder = courses[id].map((_, index) => index);
   try {
     const saved = JSON.parse(localStorage.getItem(progressKey(id)));
-    const stage = stages[saved?.state?.stage];
+    const stageIndex = saved?.state?.stage;
+    const stage = stages[stageIndex] && mazeForStage(stageIndex, saved.state.mazeSeed);
     if (restoreLocale) {
       const savedLocale = localStorage.getItem('kana-dungeon:language') ?? saved?.locale;
       if (validLocale(savedLocale)) locale = savedLocale;
@@ -62,8 +63,8 @@ function loadProgress(id, restoreLocale = false) {
 }
 let state = loadProgress(course, true);
 const kanjiCourse = () => course === 'n5' || course === 'n4';
-const rockClue = gate => course === 'hiragana' ? gate.roman : courseQuestion(course, state.stage, gate).clue;
-const maze = () => stages[state.stage];
+const rockClue = gate => course === 'hiragana' ? gate.roman : courseQuestion(course, state.stage, gate, maze()).clue;
+const maze = () => mazeForStage(state.stage, state.mazeSeed);
 function encounter() {
   const wall = maze().breakables.indexOf(state.encounter);
   if (wall >= 0) return { cell:state.encounter, wall:true, question:maze().wallQuestions[wall] };
@@ -74,7 +75,7 @@ function questionFor(gate) {
     const slot = gate?.question ?? 0;
     return courses[course][state.battleOrder?.[slot] ?? slot];
   }
-  return courseQuestion(course, state.stage, gate);
+  return courseQuestion(course, state.stage, gate, maze());
 }
 const question = () => questionFor(encounter());
 let lastAnswer;
@@ -368,7 +369,8 @@ function nextStage() {
   const next = (state.stage + 1) % stages.length;
   const carry = next === 0 ? 0 : state.totalScore;
   const battleOrder = next === 0 ? battleQuestionOrder(course) : state.battleOrder;
-  state = {...fresh(next), active:true, totalScore:carry, battleOrder};
+  const mazeSeed = next === 0 ? newMazeSeed() : state.mazeSeed;
+  state = {...fresh(next, mazeSeed), active:true, totalScore:carry, battleOrder};
   scoreChange = 0;
   feedback = '';
   save();
@@ -1017,9 +1019,13 @@ function saveAndExit() {
   if (!saveError) $('begin').focus({preventScroll:true});
 }
 $('save-exit').onclick = saveAndExit;
+function newMazeSeed() {
+  return crypto.getRandomValues(new Uint32Array(1))[0];
+}
 $('begin').onclick = () => {
   startMusic();
   if (state.open) { nextStage(); return; }
+  if (!state.active) state = fresh(0, newMazeSeed());
   state.battleOrder ??= battleQuestionOrder(course);
   state.active = true;
   state.paused = false;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
-import { neighbor, questions, stages } from './stages.mjs';
+import { mazeForStage, neighbor, questions, stages } from './stages.mjs';
 
 function reachable(stage, blocked) {
   const found = new Set([stage.start]);
@@ -103,5 +103,30 @@ test('each course shuffles battle questions within difficulty groups without rep
     assert.notDeepEqual(shuffled, original);
     assert.deepEqual(shuffled.slice(0, 6).sort((a,b) => a-b), original.slice(0, 6));
     assert.deepEqual(shuffled.slice(6).sort((a,b) => a-b), original.slice(6));
+  }
+});
+
+test('seeded layouts vary and retain the stage route, required encounters, and kanji questions', async () => {
+  const {courseQuestion} = await import('./courses.mjs');
+  for (const [index, original] of stages.entries()) {
+    const layouts = new Set();
+    for (let seed = 0; seed < 24; seed++) {
+      const maze = mazeForStage(index, seed);
+      layouts.add(maze.cells.join(''));
+      assert.equal(maze.size, original.size);
+      assert.equal(maze.gates.length, original.gates.length);
+      assert.equal(maze.breakables.length, original.breakables.length);
+      assert.ok(reachable(maze).has(maze.chest));
+      for (const gate of maze.gates) assert.ok(!reachable(maze, gate.cell).has(maze.chest));
+      for (const [i, cell] of maze.breakables.entries()) {
+        assert.equal(courseQuestion('n4', index, {cell, wall:true}, maze),
+          courseQuestion('n4', index, {cell:original.breakables[i], wall:true}));
+      }
+    }
+    assert.ok(layouts.size >= 4);
+    // Churn the cache so reproducibility is checked after a rebuild.
+    const first = mazeForStage(index, 0);
+    for (let seed = 25; seed < 59; seed++) mazeForStage(index, seed);
+    assert.deepEqual(mazeForStage(index, 0), first);
   }
 });

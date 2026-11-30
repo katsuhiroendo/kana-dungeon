@@ -1,4 +1,4 @@
-import { questions as hiragana, stages } from './stages.mjs?v=questions';
+import { questions as hiragana, stages } from './stages.mjs?v=random-maze';
 
 const katakana = [
   ['パンと ', 'ミ', 'ルク', 'mi', 'ミ'],
@@ -125,18 +125,20 @@ const kanjiChallenges = {
 
 let challengeCount = 0;
 const challengeIndices = stages.map(stage => {
-  const indices = new Map();
+  const rocks = new Map();
   for (const gate of stage.gates) {
-    if (gate.roman) indices.set(gate.cell, challengeCount++);
+    if (gate.roman) rocks.set(gate.question, challengeCount++);
   }
-  for (const cell of stage.breakables) indices.set(cell, challengeCount++);
-  return indices;
+  const walls = stage.breakables.map(() => challengeCount++);
+  return {rocks, walls};
 });
 
-export function courseQuestion(course, stage, gate) {
+export function courseQuestion(course, stage, gate, maze = stages[stage]) {
   const challenges = kanjiChallenges[course];
   if (challenges && (gate?.roman || gate?.wall)) {
-    return challenges[challengeIndices[stage].get(gate.cell)];
+    const {rocks, walls} = challengeIndices[stage];
+    const index = gate.wall ? walls[maze.breakables.indexOf(gate.cell)] : rocks.get(gate.question);
+    return challenges[index];
   }
   return courses[course][gate?.question ?? 0];
 }
