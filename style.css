@@ -158,11 +158,17 @@ dialog p {margin:6px 0 14px;color:#d3dcc5;}
 }
 .rock-shattered {position:relative;isolation:isolate;background:transparent;border:0;box-shadow:none;}
 .rock-shattered::before,.rock-shattered::after {
-  content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(145deg,#a7aa79,#465241);
+  content:"";position:absolute;inset:0;z-index:-1;background:url(assets/kana-rock.webp) center / contain no-repeat;
   border-radius:inherit;
 }
 .rock-shattered::before {clip-path:polygon(0 0,61% 0,43% 39%,59% 54%,31% 100%,0 100%);transform:translate(-13px,9px) rotate(-17deg);}
 .rock-shattered::after {clip-path:polygon(65% 0,100% 0,100% 100%,35% 100%,64% 53%,48% 38%);transform:translate(13px,9px) rotate(17deg);}
+.kana-rock-icon.rock-shattered:not(.wall-shattered) {
+  width:120px;aspect-ratio:1.4;border-radius:0;text-shadow:0 2px 4px #19211a;
+}
+.rock-shattered:not(.wall-shattered)::after {
+  clip-path:polygon(61% 0,100% 0,100% 100%,31% 100%,59% 54%,43% 39%);
+}
 .wall-shattered::before,.wall-shattered::after {background:#344e34 url(assets/forest-wall.webp) center / cover;}
 @media(prefers-reduced-motion:no-preference) {
   .rock-shattered::before,.rock-shattered::after {animation:rock-fracture .55s cubic-bezier(.15,.65,.25,1) both;}
