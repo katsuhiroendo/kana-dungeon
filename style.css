@@ -799,3 +799,30 @@ body:is([data-course=n5],[data-course=n4]) .tile[data-kind=kanaRock] {font-size:
 }
 .minigame-win-pop::before {left:calc(50% - min(38vw,165px));}
 .minigame-win-pop::after {right:calc(50% - min(38vw,165px));}
+
+.event-score-pop.battle-win-pop {
+  position:fixed;inset:50% 0 auto;isolation:isolate;animation-duration:2.2s;
+}
+.battle-win-pop output {
+  padding:0 .12em;font-size:clamp(4rem,19vw,8rem);
+  background:linear-gradient(115deg,#ffad28 20%,#ffe98f 36%,#fff 48%,#ffe165 57%,#ff961d 78%);
+  background-size:230% 100%;background-clip:text;-webkit-text-fill-color:transparent;
+  text-shadow:none;filter:drop-shadow(0 5px 0 #a94c08) drop-shadow(0 0 12px #ff9d00);
+}
+.battle-win-pop::before {left:calc(50% - min(41vw,190px));}
+.battle-win-pop::after {right:calc(50% - min(41vw,190px));}
+.battle-reward-rays {
+  position:absolute;z-index:-1;top:50%;left:50%;translate:-50% -50%;
+  width:min(92vw,470px);aspect-ratio:1;
+  background:repeating-conic-gradient(#fff0a0 0deg 2deg,#ffac493c 3deg 5deg,transparent 6deg 16deg);
+  mask-image:radial-gradient(circle,#000 5%,#000a 26%,transparent 68%);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .battle-win-pop output {animation:chest-reward-shine 1.5s .15s ease-out both;}
+  .battle-reward-rays {animation:battle-reward-rays 2s ease-out both;}
+  @keyframes battle-reward-rays {
+    0% {scale:.35;rotate:-18deg;opacity:.4;}
+    33% {scale:1;opacity:1;}
+    100% {scale:1.24;rotate:15deg;opacity:0;}
+  }
+}

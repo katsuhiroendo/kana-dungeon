@@ -1,5 +1,5 @@
-import { copy, languages } from './copy.mjs?v=minigame-reward';
-import { addPoints, chestPoints, chestRange, minigamePoints, minigameRange, points } from './scoring.mjs?v=minigame-reward';
+import { copy, languages } from './copy.mjs?v=battle-win';
+import { addPoints, chestPoints, chestRange, minigamePoints, minigameRange, monsterPoints, monsterRange, points } from './scoring.mjs?v=battle-win';
 import { neighbor, stages } from './stages.mjs?v=questions';
 import { courseQuestion, courses } from './courses.mjs?v=kanji-review';
 import { duckMusic, effect, pauseGameAudio, setBattleMode, setCinematicMode, setVolume, startMusic, stopEffect, volume } from './audio.mjs?v=courses';
@@ -104,7 +104,8 @@ function scoreDisplay() {
   $('score-change').dataset.negative = String(scoreChange < 0);
   $('score-guide-label').textContent = t('scoreRules');
   $('score-guide').textContent = t('scoreGuide').replace('{chest}', number.formatRange(...chestRange(state.stage)))
-    .replace('{minigame}', number.formatRange(...minigameRange));
+    .replace('{minigame}', number.formatRange(...minigameRange))
+    .replace('{monster}', number.formatRange(...monsterRange));
 }
 function nextCell(origin, dy, dx) {
   return neighbor(origin, dy, dx, maze().size);
@@ -320,7 +321,7 @@ function choose(char) {
   lastEncounter = encounter();
   if (lastEncounter?.wall) state.broken.push(state.encounter);
   else state.opened.push(state.encounter);
-  score(lastEncounter?.wall ? points.wall : lastEncounter?.roman ? points.rock : points.monster);
+  score(lastEncounter?.wall ? points.wall : lastEncounter?.roman ? points.rock : monsterPoints());
   state.encounter = null;
   state.choices = [];
   state.attempts = 0;
@@ -843,7 +844,8 @@ function renderPanel() {
       button(t('back'), 'quiet', () => { closePanel(); render(); $('begin').focus(); }));
   }
   const battleMiss = panel === 'question' && isMonster() && feedback === 'battleMiss' && scoreChange < 0;
-  if (scoreChange && (panel === 'answer' || (panel === 'question' && !battleMiss))) {
+  const battleWin = panel === 'answer' && isMonster(lastEncounter) && scoreChange > 0;
+  if (scoreChange && ((panel === 'answer' && !battleWin) || (panel === 'question' && !battleMiss))) {
     const delta = document.createElement('output');
     delta.className = 'event-score';
     delta.dataset.negative = String(scoreChange < 0);
@@ -851,11 +853,17 @@ function renderPanel() {
     actions.append(delta);
   }
   $('event-content').replaceChildren(icon, title, note, actions);
-  if (battleMiss || (panel === 'minigame' && round && !round.tracing && scoreChange)) {
+  if (battleWin || battleMiss || (panel === 'minigame' && round && !round.tracing && scoreChange)) {
     const reward = document.createElement('div');
     reward.className = 'event-score-pop';
     reward.dataset.negative = String(scoreChange < 0);
-    if (panel === 'minigame' && round.win) reward.classList.add('minigame-win-pop');
+    if (battleWin) {
+      reward.classList.add('battle-win-pop');
+      const rays = document.createElement('span');
+      rays.className = 'battle-reward-rays';
+      rays.setAttribute('aria-hidden', 'true');
+      reward.append(rays);
+    } else if (panel === 'minigame' && round.win) reward.classList.add('minigame-win-pop');
     if (scoreChange > 0) {
       const mark = document.createElement('span');
       mark.className = 'event-score-mark';
