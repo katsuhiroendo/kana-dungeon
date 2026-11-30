@@ -718,35 +718,35 @@ body:is([data-course=n5],[data-course=n4]) .tile[data-kind=kanaRock] {font-size:
   .battle-dialog .question-footer .quiet {min-height:30px;padding-inline:4px;font-size:.72rem;line-height:1.1;}
 }
 
-#event-content:has(.minigame-score-pop) {position:relative;isolation:isolate;}
-.minigame-score-pop {
+#event-content:has(.event-score-pop) {position:relative;isolation:isolate;}
+.event-score-pop {
   position:absolute;z-index:5;inset:42% 0 auto;translate:0 -50%;display:grid;justify-items:center;
   pointer-events:none;color:#fff4b3;
   filter:drop-shadow(0 0 14px #ffb527);
   animation:minigame-score-hold 1.4s steps(1,end) forwards;
 }
-.minigame-score-pop output {
+.event-score-pop output {
   font:clamp(3rem,15vw,5rem)/1 Impact,"Arial Black",system-ui,sans-serif;
   font-variant-numeric:tabular-nums;
   -webkit-text-stroke:1px #fff1a1;
   text-shadow:0 3px #a25b1d,0 6px #542918,0 0 17px #ff9828;
 }
-.minigame-score-mark {font-size:1.6rem;line-height:1;}
-.minigame-score-pop::before,.minigame-score-pop::after {
+.event-score-mark {font-size:1.6rem;line-height:1;}
+.event-score-pop::before,.event-score-pop::after {
   content:"✦";position:absolute;top:45%;font-size:clamp(1.35rem,6vw,2.15rem);
 }
-.minigame-score-pop::before {left:15%;}
-.minigame-score-pop::after {right:15%;}
-.minigame-score-pop[data-negative=true] {color:#ff786e;filter:drop-shadow(0 0 14px #a50c23);}
-.minigame-score-pop[data-negative=true] output {
+.event-score-pop::before {left:15%;}
+.event-score-pop::after {right:15%;}
+.event-score-pop[data-negative=true] {color:#ff786e;filter:drop-shadow(0 0 14px #a50c23);}
+.event-score-pop[data-negative=true] output {
   -webkit-text-stroke-color:#ffbdad;text-shadow:0 3px #941f31,0 6px #52152a,0 0 16px #ff2a50;
 }
-.minigame-score-pop[data-negative=true]::before,.minigame-score-pop[data-negative=true]::after {content:none;}
+.event-score-pop[data-negative=true]::before,.event-score-pop[data-negative=true]::after {content:none;}
 @keyframes minigame-score-hold {to {opacity:0;}}
 @media(prefers-reduced-motion:no-preference) {
-  .minigame-score-pop {animation:minigame-score-up 1.4s ease-out both;}
-  .minigame-score-pop[data-negative=true] {animation-name:minigame-score-down;}
-  .minigame-score-pop[data-negative=false]::before,.minigame-score-pop[data-negative=false]::after {
+  .event-score-pop {animation:minigame-score-up 1.4s ease-out both;}
+  .event-score-pop[data-negative=true] {animation-name:minigame-score-down;}
+  .event-score-pop[data-negative=false]::before,.event-score-pop[data-negative=false]::after {
     animation:minigame-sparkle .55s ease-in-out 2 alternate;
   }
   @keyframes minigame-score-up {

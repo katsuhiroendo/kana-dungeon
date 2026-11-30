@@ -843,7 +843,8 @@ function renderPanel() {
     actions.append(review, button(t(state.stage === stages.length - 1 ? 'reset' : 'next'), 'primary', nextStage),
       button(t('back'), 'quiet', () => { closePanel(); render(); $('begin').focus(); }));
   }
-  if ((panel === 'question' && isMonster()) || (scoreChange && ['question','answer'].includes(panel))) {
+  const battleMiss = panel === 'question' && isMonster() && feedback === 'battleMiss' && scoreChange < 0;
+  if (scoreChange && (panel === 'answer' || (panel === 'question' && !battleMiss))) {
     const delta = document.createElement('output');
     delta.className = 'event-score';
     delta.dataset.negative = String(scoreChange < 0);
@@ -851,13 +852,13 @@ function renderPanel() {
     actions.append(delta);
   }
   $('event-content').replaceChildren(icon, title, note, actions);
-  if (panel === 'minigame' && round && !round.tracing && scoreChange) {
+  if (battleMiss || (panel === 'minigame' && round && !round.tracing && scoreChange)) {
     const reward = document.createElement('div');
-    reward.className = 'minigame-score-pop';
+    reward.className = 'event-score-pop';
     reward.dataset.negative = String(scoreChange < 0);
     if (scoreChange > 0) {
       const mark = document.createElement('span');
-      mark.className = 'minigame-score-mark';
+      mark.className = 'event-score-mark';
       mark.textContent = '✦';
       mark.setAttribute('aria-hidden', 'true');
       reward.append(mark);
