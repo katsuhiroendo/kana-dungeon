@@ -584,7 +584,7 @@ function renderPanel() {
     state.choices.forEach((char, index) => {
       const choice = button(char, 'choice', () => choose(char));
       choice.lang = 'ja';
-      if (gate?.wall) choice.dataset.hammer = String(index);
+      if (gate?.wall || roman) choice.dataset.hammer = String(index);
       else if (monster) {
         choice.dataset.weapon = String(index);
         choice.dataset.lit = String(index === litChoice);
